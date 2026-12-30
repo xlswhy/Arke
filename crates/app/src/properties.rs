@@ -320,10 +320,6 @@ impl Properties {
             cx.on_blur(&input_focus, window, |this, window, cx| {
                 this.commit_name(window, cx);
             }),
-            cx.observe_window_appearance(window, |_, window, cx| {
-                crate::workspace::apply_theme(window, cx);
-                window.refresh();
-            }),
             cx.observe_window_bounds(window, |this, window, cx| this.bounds_changed(window, cx)),
             // A control that goes away with the keyboard on it (Unblock once done, Stop once the
             // count ends) leaves nothing focused, and then Tab has nowhere to start: the window
@@ -333,16 +329,8 @@ impl Properties {
                 window.focus(&this.focus, cx);
             }),
         ];
-        // Whether the folder is a favorite (its action's label), size units, and live theme/material changes.
-        let settings_store = crate::settings::SettingsStore::global(cx);
-        subscriptions.push(cx.observe_in(
-            &settings_store,
-            window,
-            |_, _, window, cx| {
-                crate::workspace::apply_theme(window, cx);
-                window.refresh();
-            },
-        ));
+        subscriptions.extend(Self::observe_appearance(window, cx));
+        // Whether the folder is a favorite (its action's label) and size units.
         subscriptions.extend(crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx));
         let this = Self {
             services,
@@ -397,6 +385,24 @@ impl Properties {
         .detach();
         this.start_loading();
         this
+    }
+
+    /// Keeps the Properties window synchronized with OS theme changes and live Settings changes.
+    fn observe_appearance(
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> [gpui::Subscription; 2] {
+        let settings_store = crate::settings::SettingsStore::global(cx);
+        [
+            cx.observe_window_appearance(window, |_, window, cx| {
+                crate::workspace::apply_theme(window, cx);
+                window.refresh();
+            }),
+            cx.observe_in(&settings_store, window, |_, _, window, cx| {
+                crate::workspace::apply_theme(window, cx);
+                window.refresh();
+            }),
+        ]
     }
 
     // ───────────────────────────── Reading ─────────────────────────────

@@ -1309,7 +1309,7 @@ impl Sidebar {
             .min_h_0()
             .flex()
             .flex_col()
-            .when(!island, |d| d.w_full())
+            .when(!island, gpui::Styled::w_full)
             .when(island, |d| {
                 let left = theme::paper_gap();
                 let right = theme::s_2();
