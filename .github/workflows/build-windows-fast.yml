@@ -1,0 +1,52 @@
+name: Build Windows Fast (Test / Custom)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Cargo build profile (release-fast or release)'
+        required: false
+        default: 'release-fast'
+        type: choice
+        options:
+          - release-fast
+          - release
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arke-win-fast-${{ inputs.profile || 'release-fast' }}
+
+      - name: Build arke.exe (x64)
+        shell: pwsh
+        run: |
+          $prof = "${{ inputs.profile || 'release-fast' }}"
+          Write-Host "Building Arke with profile: $prof"
+          cargo build --locked --profile $prof -p arke-app --bin arke
+          New-Item -ItemType Directory -Force -Path dist-out | Out-Null
+          $src = "target/$prof/arke.exe"
+          Copy-Item $src "dist-out/arke.exe" -Force
+          $hash = (Get-FileHash "dist-out/arke.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  arke.exe" | Set-Content "dist-out/arke.exe.sha256" -NoNewline
+          Get-Item "dist-out/arke.exe" | Select-Object Name, @{N='MB';E={[math]::Round($_.Length/1MB,2)}}
+
+      - name: Upload arke.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arke-windows-x64
+          path: dist-out/
+          retention-days: 7
