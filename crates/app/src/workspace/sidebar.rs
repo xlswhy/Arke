@@ -1303,22 +1303,12 @@ impl Sidebar {
     /// icons was (its right edge starting at the column's) while it fades in; it is in place and
     /// takes clicks from the first frame.
     fn render_full_sidebar(&self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let glass = theme::liquid_glass();
         let body = div()
             .flex_1()
             .min_h_0()
             .w_full()
             .flex()
             .flex_col()
-            .when(glass, |d| {
-                d.ml(theme::paper_gap())
-                    .my(theme::paper_gap())
-                    .mr(theme::s_2())
-                    .rounded(theme::r_paper())
-                    .bg(theme::sidebar_glass_gradient())
-                    .shadow(theme::elev_sidebar_glass())
-                    .overflow_hidden()
-            })
             .children(self.render_brand_row(cx))
             // Above the places while it is the first section (R-10); among them otherwise.
             .children(

@@ -1647,12 +1647,12 @@ pub fn frame() -> Rgba {
     }
     if liquid_glass() {
         if tinted() {
-            return alpha(base, if is_dark() { 0.36 } else { 0.30 });
+            return alpha(base, if is_dark() { 0.44 } else { 0.52 });
         }
         return if is_dark() {
-            alpha(hex(0x0e121a), 0.20)
+            alpha(hex(0x141820), 0.34)
         } else {
-            alpha(hex(0xf0f6ff), 0.14)
+            alpha(hex(0xf8fbff), 0.50)
         };
     }
     // Use a heavier layer when tinted, otherwise the material washes out the color.
@@ -1692,7 +1692,7 @@ pub fn here_fill() -> Rgba {
         return if is_dark() {
             alpha(hex(0xffffff), 0.16)
         } else {
-            alpha(hex(0xffffff), 0.86)
+            alpha(hex(0xffffff), 0.90)
         };
     }
     let paper = paper();
@@ -1742,7 +1742,7 @@ pub fn paper() -> Rgba {
         })
     });
     if liquid_glass() {
-        return alpha(base, if is_dark() { 0.44 } else { 0.56 });
+        return alpha(base, if is_dark() { 0.48 } else { 0.74 });
     }
     alpha(
         base,
@@ -1751,7 +1751,8 @@ pub fn paper() -> Rgba {
 }
 
 /// 135-degree Apple Liquid Glass skylight gradient for main floating glass sheets (file list,
-/// Home, Settings, preview). Respects "White files area" when active in light mode.
+/// Home, Settings, preview). Tuned bright enough in light mode so colored/dark wallpapers never
+/// turn the sheet muddy gray while keeping a crisp glass translucency.
 pub fn paper_glass_gradient() -> Background {
     if white_paper() {
         return linear_gradient(
@@ -1761,9 +1762,9 @@ pub fn paper_glass_gradient() -> Background {
         );
     }
     let (top_left, bottom_right) = if is_dark() {
-        (alpha(hex(0x303848), 0.52), alpha(hex(0x161a24), 0.40))
+        (alpha(hex(0x303848), 0.54), alpha(hex(0x181c26), 0.44))
     } else {
-        (alpha(hex(0xffffff), 0.72), alpha(hex(0xe8f2ff), 0.50))
+        (alpha(hex(0xffffff), 0.80), alpha(hex(0xf6faff), 0.68))
     };
     linear_gradient(
         135.,
@@ -1848,7 +1849,7 @@ pub fn card() -> Rgba {
         return if is_dark() {
             alpha(hex(0xffffff), 0.08)
         } else {
-            alpha(hex(0xffffff), 0.52)
+            alpha(hex(0xffffff), 0.68)
         };
     }
     if is_dark() {
@@ -1884,9 +1885,9 @@ pub fn overlay() -> Rgba {
     };
     if liquid_glass() {
         return if is_dark() {
-            alpha(base, 0.82)
+            alpha(base, 0.95)
         } else {
-            alpha(hex(0xfcfeff), 0.84)
+            alpha(hex(0xfdfeff), 0.97)
         };
     }
     base
@@ -2490,14 +2491,16 @@ pub fn elev_2() -> Vec<BoxShadow> {
     if liquid_glass() {
         let [rim, top, bottom] = glass_inset_sheen(true);
         let edge = if is_dark() {
-            hairline(alpha(hex(0x000000), 0.32))
+            hairline(alpha(hex(0x000000), 0.28))
         } else {
-            drop_shadow(alpha(hex(0x0f172a), 0.09), 0., 1.5)
+            hairline(alpha(hex(0x0f172a), 0.065))
         };
+        // Keep drop shadow whisper-light over translucent paper because GPUI paints drop shadows
+        // behind the entire sheet and heavier values gray out light glass.
         let drop = drop_shadow(
-            alpha(hex(0x0f172a), if is_dark() { 0.28 } else { 0.11 }),
-            6.,
-            24.,
+            alpha(hex(0x0f172a), if is_dark() { 0.20 } else { 0.035 }),
+            3.,
+            18.,
         );
         return vec![edge, drop, rim, top, bottom];
     }
