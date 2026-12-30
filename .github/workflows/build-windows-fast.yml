@@ -35,20 +35,35 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: arke-win-fast-${{ inputs.profile || 'release-fast' }}
+          cache-on-failure: true
 
-      - name: Unit tests (arke-ui & arke-app settings)
+      - name: Unit tests (arke-ui)
         if: ${{ inputs.run_checks }}
         shell: pwsh
         run: |
           cargo test --locked -p arke-ui -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Unit tests (arke-app settings)
+        if: ${{ inputs.run_checks }}
+        shell: pwsh
+        run: |
           cargo test --locked -p arke-app settings::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Unit tests (arke-app source_checks)
+        if: ${{ inputs.run_checks }}
+        shell: pwsh
+        run: |
           cargo test --locked -p arke-app tests::source_checks -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Clippy check (-D warnings)
         if: ${{ inputs.run_checks }}
         shell: pwsh
         run: |
           cargo clippy --locked -p arke-ui -p arke-app -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build arke.exe (x64)
         shell: pwsh
@@ -56,6 +71,7 @@ jobs:
           $prof = "${{ inputs.profile || 'release-fast' }}"
           Write-Host "Building Arke with profile: $prof"
           cargo build --locked --profile $prof -p arke-app --bin arke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force -Path dist-out | Out-Null
           $src = "target/$prof/arke.exe"
           Copy-Item $src "dist-out/arke.exe" -Force
