@@ -1434,9 +1434,9 @@ fn glass_frame_alpha() -> f32 {
         (GlassClarity::Clear, false) => 0.58,
         (GlassClarity::Balanced, false) => 0.68,
         (GlassClarity::Bright, false) => 0.78,
-        (GlassClarity::Clear, true) => 0.72,
-        (GlassClarity::Balanced, true) => 0.78,
-        (GlassClarity::Bright, true) => 0.85,
+        (GlassClarity::Clear, true) => 0.75,
+        (GlassClarity::Balanced, true) => 0.80,
+        (GlassClarity::Bright, true) => 0.86,
     }
 }
 

@@ -578,6 +578,7 @@ fn open_workspace_window(
     let window_bounds = start.bounds.unwrap_or_else(|| {
         WindowBounds::Windowed(Bounds::centered(None, default_window_size(cx), cx))
     });
+    let window_background = crate::workspace::initial_window_background(cx);
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: Some(window_bounds),
@@ -595,7 +596,7 @@ fn open_workspace_window(
             window_min_size: Some(crate::window_place::min_window_size(start.display, cx)),
             // Windows 11: match the configured material from the very first frame so Liquid Glass
             // (Always Blur) does not flash MicaBackdrop before switching to Blurred.
-            window_background: crate::workspace::initial_window_background(cx),
+            window_background,
             ..Default::default()
         },
         move |window, cx| {

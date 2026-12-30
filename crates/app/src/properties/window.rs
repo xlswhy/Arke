@@ -50,6 +50,7 @@ pub(crate) fn open(
             .ok()
     });
     let bounds = start_bounds(source.as_ref(), cx);
+    let window_background = crate::workspace::initial_window_background(cx);
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -66,7 +67,7 @@ pub(crate) fn open(
             focus: true,
             app_id: crate::app_windows::window_app_id(),
             window_min_size: Some(size(px(sc(MIN_WIDTH)), px(sc(MIN_HEIGHT)))),
-            window_background: crate::workspace::initial_window_background(cx),
+            window_background,
             ..Default::default()
         },
         move |window, cx| {
