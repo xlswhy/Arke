@@ -117,11 +117,12 @@ pub(super) fn file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
 }
 
 /// The materials of the sidebar and the top bar (Windows 11 only).
-pub(super) fn material_options() -> [(Material, Cow<'static, str>); 4] {
+pub(super) fn material_options() -> [(Material, Cow<'static, str>); 5] {
     [
         (Material::Mica, t!("material.mica")),
         (Material::MicaAlt, t!("material.mica_alt")),
         (Material::Acrylic, t!("material.acrylic")),
+        (Material::LiquidGlass, t!("material.liquid_glass")),
         (Material::Solid, t!("material.solid")),
     ]
 }

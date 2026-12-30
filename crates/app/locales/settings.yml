@@ -563,6 +563,24 @@ material.acrylic:
   uk: Акрил
   sk: Acrylic
   cs: Acrylic
+material.liquid_glass:
+  en: Liquid Glass
+  zh-TW: 液態玻璃
+  zh-CN: 液态玻璃
+  de: Liquid Glass
+  es: Liquid Glass
+  pt-BR: Liquid Glass
+  ja: リキッドグラス
+  ru: "Liquid Glass"
+  fr: "Liquid Glass"
+  ko: "리퀴드 글래스"
+  th: "Liquid Glass"
+  vi: Liquid Glass
+  it: Liquid Glass
+  pl: Liquid Glass
+  uk: Liquid Glass
+  sk: Liquid Glass
+  cs: Liquid Glass
 material.solid:
   en: Solid
   zh-TW: 實色

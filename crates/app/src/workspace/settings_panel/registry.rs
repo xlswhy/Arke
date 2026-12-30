@@ -648,7 +648,7 @@ pub(super) static ROWS: &[Row] = &[
         appearance::material,
     )
     .when(appearance::material_shown)
-    .words(&["mica", "acrylic", "material", "transparency"])
+    .words(&["mica", "acrylic", "liquid", "glass", "material", "transparency"])
     .holds(plain!(material, |s| label_of(
         &appearance::material_options(),
         &s.material

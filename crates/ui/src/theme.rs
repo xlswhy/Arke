@@ -499,13 +499,21 @@ fn for_room(compact: f32, standard: f32, comfortable: f32) -> f32 {
 /// split tab and before its shared preview. About what Edge leaves around its page; the same
 /// when maximized or snapped, as in Edge.
 pub fn paper_gap() -> Pixels {
-    by_room(2., 4., 8.)
+    if liquid_glass() {
+        by_room(4., 6., 10.)
+    } else {
+        by_room(2., 4., 8.)
+    }
 }
 
 /// The paper's corner radius. It shrinks with [`paper_gap`] so the paper's corner keeps close to
 /// the window's own (8 px) corner; a large radius in a thin gap looks loose.
 pub fn r_paper() -> Pixels {
-    by_room(6., 8., 12.)
+    if liquid_glass() {
+        by_room(10., 14., 16.)
+    } else {
+        by_room(6., 8., 12.)
+    }
 }
 
 // --- The file list's insets (#448) ---
@@ -528,7 +536,11 @@ pub fn row_wash_inset() -> Pixels {
 /// Corner radius of a list row's highlight. A compact row's highlight (19 px) takes a smaller one
 /// so its sides keep some straight edge, as a standard row's do.
 pub fn r_row() -> Pixels {
-    by_room(6., 8., 8.)
+    if liquid_glass() {
+        by_room(8., 10., 10.)
+    } else {
+        by_room(6., 8., 8.)
+    }
 }
 
 // --- The photo wall (#289) ---
@@ -1054,6 +1066,8 @@ static DARK_STYLE: AtomicU8 = AtomicU8::new(DarkStyle::Black as u8);
 static MICA: AtomicBool = AtomicBool::new(false);
 /// The backdrop is Acrylic rather than Mica (only counts while [`MICA`] is on).
 static ACRYLIC: AtomicBool = AtomicBool::new(false);
+/// Liquid Glass style over Windows 11 Acrylic backdrop (only counts while [`MICA`] is on).
+static LIQUID_GLASS: AtomicBool = AtomicBool::new(false);
 /// The frame (sidebar, top bar) takes the paper's color, as the file list (#576).
 static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
 /// The light theme's paper (the file list, the preview) is opaque white, whatever the material.
@@ -1291,6 +1305,18 @@ pub fn set_acrylic(on: bool) {
 /// Whether the translucent background is Acrylic.
 pub fn acrylic() -> bool {
     mica() && ACRYLIC.load(Ordering::Relaxed)
+}
+
+/// Enables the high-translucency Liquid Glass style with specular rim highlights over Acrylic.
+pub fn set_liquid_glass(on: bool) {
+    if LIQUID_GLASS.swap(on, Ordering::Relaxed) != on {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Whether the translucent Liquid Glass style is active.
+pub fn liquid_glass() -> bool {
+    mica() && LIQUID_GLASS.load(Ordering::Relaxed)
 }
 
 /// How much of what Mica's layers leave showing Acrylic's layers cover too. Acrylic is lighter
@@ -1596,6 +1622,16 @@ pub fn frame() -> Rgba {
     if !mica() {
         return base;
     }
+    if liquid_glass() {
+        if tinted() {
+            return alpha(base, if is_dark() { 0.42 } else { 0.36 });
+        }
+        return if is_dark() {
+            alpha(hex(0x12161e), 0.28)
+        } else {
+            alpha(hex(0xf4f8ff), 0.22)
+        };
+    }
     // Use a heavier layer when tinted, otherwise the material washes out the color.
     alpha(
         base,
@@ -1629,6 +1665,13 @@ pub fn here_fill() -> Rgba {
     if frame_is_paper() {
         return selection();
     }
+    if liquid_glass() {
+        return if is_dark() {
+            alpha(hex(0xffffff), 0.14)
+        } else {
+            alpha(hex(0xffffff), 0.78)
+        };
+    }
     let paper = paper();
     if !is_dark() {
         return paper;
@@ -1646,6 +1689,13 @@ const HERE_LIFT_DARK: f32 = 0.07;
 /// The edge of [`here_fill`]: the hairline in the light theme; a little stronger in the dark one
 /// (12% ink, the hairline's 8%), so the active tab's outline shows on the dark frame (#1150).
 pub fn here_line() -> Rgba {
+    if liquid_glass() {
+        return if is_dark() {
+            alpha(hex(0xffffff), 0.26)
+        } else {
+            alpha(hex(0xffffff), 0.95)
+        };
+    }
     if is_dark() {
         alpha(p().ink, 0.12)
     } else {
@@ -1668,6 +1718,9 @@ pub fn paper() -> Rgba {
             MICA_PAPER_LIGHT
         })
     });
+    if liquid_glass() {
+        return alpha(base, if is_dark() { 0.44 } else { 0.56 });
+    }
     alpha(
         base,
         over_material(PAPER_OVER_MICA[usize::from(is_dark())], ACRYLIC_PAPER_COVER),
@@ -1731,6 +1784,13 @@ pub fn framed_part<E: gpui::Styled>(element: E, first: bool, last: bool) -> E {
 
 /// The fill of a card (a group of settings, a panel) on the paper.
 pub fn card() -> Rgba {
+    if liquid_glass() {
+        return if is_dark() {
+            alpha(hex(0xffffff), 0.08)
+        } else {
+            alpha(hex(0xffffff), 0.52)
+        };
+    }
     if is_dark() {
         alpha(hex(0xffffff), 0.045)
     } else {
@@ -1740,6 +1800,9 @@ pub fn card() -> Rgba {
 /// The fill of what rests in the sidebar in a frame of its own (a group of favorites), its edge
 /// [`line`]: about halfway from the frame to [`here_fill`].
 pub fn tray() -> Rgba {
+    if liquid_glass() {
+        return alpha(hex(0xffffff), if is_dark() { 0.05 } else { 0.34 });
+    }
     alpha(hex(0xffffff), if is_dark() { 0.025 } else { 0.4 })
 }
 /// Paper: file list, preview.
@@ -1749,13 +1812,24 @@ pub fn surface() -> Rgba {
 /// Overlays: menus, tooltips, dialogs. In the dark theme they take the background tint, when one
 /// is set, like the sidebar (#798); the light theme's stay white.
 pub fn overlay() -> Rgba {
-    if is_dark() {
+    let base = if is_dark() {
         let value = OVERLAY_TINT.load(Ordering::Relaxed);
         if value != NO_ACCENT {
-            return hex(value);
+            hex(value)
+        } else {
+            p().overlay
         }
+    } else {
+        p().overlay
+    };
+    if liquid_glass() {
+        return if is_dark() {
+            alpha(base, 0.82)
+        } else {
+            alpha(hex(0xfcfeff), 0.84)
+        };
     }
-    p().overlay
+    base
 }
 /// Content set aside while something else is edited over it (the layout editor's file list):
 /// faded toward the paper, so it recedes the same in both themes (a dark veil barely shows
@@ -1876,11 +1950,25 @@ pub(crate) fn placeholder() -> Hsla {
 
 /// Hairlines: dividers and borders.
 pub fn line() -> Rgba {
+    if liquid_glass() {
+        return if is_dark() {
+            alpha(hex(0xffffff), 0.15)
+        } else {
+            alpha(hex(0x0f172a), 0.09)
+        };
+    }
     alpha(p().ink, p().a_line)
 }
 /// Lines that must be seen: an outlined button's edge, an unchecked check box. A text box's edge
 /// is the hairline [`line`] at rest and [`signal_line`] while it has the focus.
 pub fn line_strong() -> Rgba {
+    if liquid_glass() {
+        return if is_dark() {
+            alpha(hex(0xffffff), 0.24)
+        } else {
+            alpha(hex(0x0f172a), 0.18)
+        };
+    }
     alpha(p().ink, p().a_line_strong)
 }
 /// Under the pointer: outlined and quiet buttons, quiet icon buttons, menu and list rows, a toggle
@@ -2221,8 +2309,58 @@ fn light_edge(opacity: f32, sigma: f32) -> BoxShadow {
     drop_shadow(alpha(p().veil, opacity), 0., sigma)
 }
 
+/// Specular rim and inner sheen for Liquid Glass surfaces: crisp bright rim, top liquid
+/// highlight, and subtle bottom refractive shade.
+fn glass_inset_sheen(strong: bool) -> [BoxShadow; 3] {
+    let scale = if strong { 1.0 } else { 0.72 };
+    let (rim, top, bottom) = if is_dark() {
+        (
+            alpha(hex(0xffffff), 0.24 * scale),
+            alpha(hex(0xffffff), 0.15 * scale),
+            alpha(hex(0x000000), 0.28 * scale),
+        )
+    } else {
+        (
+            alpha(hex(0xffffff), 0.92 * scale),
+            alpha(hex(0xffffff), 0.78 * scale),
+            alpha(hex(0x0f172a), 0.06 * scale),
+        )
+    };
+    [
+        inner_hairline(rim),
+        BoxShadow {
+            color: top.into(),
+            offset: point(px(0.), px(2.)),
+            blur_radius: px(5.),
+            spread_radius: px(0.),
+            inset: true,
+        },
+        BoxShadow {
+            color: bottom.into(),
+            offset: point(px(0.), px(-1.)),
+            blur_radius: px(2.5),
+            spread_radius: px(0.),
+            inset: true,
+        },
+    ]
+}
+
 /// Cards: a single hairline border.
 pub fn elev_1() -> Vec<BoxShadow> {
+    if liquid_glass() {
+        let [rim, top, bottom] = glass_inset_sheen(false);
+        return vec![
+            hairline(line()),
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.18 } else { 0.05 }),
+                2.,
+                8.,
+            ),
+            rim,
+            top,
+            bottom,
+        ];
+    }
     vec![hairline(line())]
 }
 /// Raised paper (the list sheet, Home, Settings).
@@ -2238,6 +2376,20 @@ pub fn elev_1() -> Vec<BoxShadow> {
 /// of the sheet (#1147): under the translucent paper only part of the shadow shows, so it
 /// was darker just outside the sheet's edge than under it.
 pub fn elev_2() -> Vec<BoxShadow> {
+    if liquid_glass() {
+        let [rim, top, bottom] = glass_inset_sheen(true);
+        let edge = if is_dark() {
+            hairline(alpha(hex(0x000000), 0.32))
+        } else {
+            drop_shadow(alpha(hex(0x0f172a), 0.09), 0., 1.5)
+        };
+        let drop = drop_shadow(
+            alpha(hex(0x0f172a), if is_dark() { 0.28 } else { 0.11 }),
+            6.,
+            24.,
+        );
+        return vec![edge, drop, rim, top, bottom];
+    }
     let drop = drop_shadow(
         alpha(p().veil, if is_dark() { 0.18 } else { 0.06 }),
         4.,
@@ -2273,6 +2425,24 @@ pub fn elev_tooltip() -> Vec<BoxShadow> {
 /// so the layers there add up to about the old drop's darkness in the dark theme (36%); the light
 /// drop is a little lighter than before (was 10%) so the card darkens by only about 2% more.
 pub fn elev_float() -> Vec<BoxShadow> {
+    if liquid_glass() {
+        let [rim, top, bottom] = glass_inset_sheen(true);
+        return vec![
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.24 } else { 0.11 }),
+                1.,
+                2.,
+            ),
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.22 } else { 0.10 }),
+                4.,
+                10.,
+            ),
+            rim,
+            top,
+            bottom,
+        ];
+    }
     if is_dark() {
         vec![
             drop_shadow(alpha(p().veil, 0.22), 1., 2.),
@@ -2300,6 +2470,24 @@ const MENU_EDGE: f32 = 0.10;
 /// theme's edge is a [`light_edge`] (16%, sigma 1.5), between a tooltip's and a dialog's, under one
 /// drop (12%, 3 px down, sigma 10).
 pub fn elev_menu() -> Vec<BoxShadow> {
+    if liquid_glass() {
+        let [rim, top, bottom] = glass_inset_sheen(true);
+        return vec![
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.24 } else { 0.12 }),
+                1.,
+                2.,
+            ),
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.26 } else { 0.12 }),
+                5.,
+                14.,
+            ),
+            rim,
+            top,
+            bottom,
+        ];
+    }
     if is_dark() {
         vec![
             drop_shadow(alpha(p().veil, 0.22), 1., 2.),
@@ -2327,6 +2515,24 @@ pub fn elev_menu() -> Vec<BoxShadow> {
 /// than the paper at the sides and 11% at the top, fading by 3 to 4% a pixel, where the hairline
 /// was 17% next to a 7% shadow.
 pub fn elev_3() -> Vec<BoxShadow> {
+    if liquid_glass() {
+        let [rim, top, bottom] = glass_inset_sheen(true);
+        return vec![
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.34 } else { 0.14 }),
+                1.,
+                3.,
+            ),
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.38 } else { 0.16 }),
+                8.,
+                18.,
+            ),
+            rim,
+            top,
+            bottom,
+        ];
+    }
     if is_dark() {
         vec![
             drop_shadow(alpha(p().veil, 0.35), 1., 3.),

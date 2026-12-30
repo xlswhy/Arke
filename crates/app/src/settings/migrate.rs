@@ -6,7 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{BACKDROP_ACRYLIC, BACKDROP_KEY, Material, Settings, SidebarSection};
+use super::{
+    BACKDROP_ACRYLIC, BACKDROP_KEY, BACKDROP_LIQUID_GLASS, Material, Settings, SidebarSection,
+};
 
 /// Schema version of the settings file, written in it as `version`. A file without one is version
 /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
@@ -146,8 +148,10 @@ impl Settings {
         else {
             return;
         };
-        if map.get(BACKDROP_KEY).and_then(serde_json::Value::as_str) == Some(BACKDROP_ACRYLIC) {
-            self.material = Material::Acrylic;
+        match map.get(BACKDROP_KEY).and_then(serde_json::Value::as_str) {
+            Some(BACKDROP_ACRYLIC) => self.material = Material::Acrylic,
+            Some(BACKDROP_LIQUID_GLASS) => self.material = Material::LiquidGlass,
+            _ => {}
         }
     }
 

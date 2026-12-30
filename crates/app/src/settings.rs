@@ -190,6 +190,7 @@ mod lenient {
 /// `"backdrop": "acrylic"`, which 0.10 ignores.
 const BACKDROP_KEY: &str = "backdrop";
 const BACKDROP_ACRYLIC: &str = "acrylic";
+const BACKDROP_LIQUID_GLASS: &str = "liquid_glass";
 
 /// Keys that are not fields but are read or written by code of their own, so they are never kept
 /// in [`Settings::other`] and written back: `backdrop` is written by [`downgrade_material`] only
@@ -211,9 +212,16 @@ fn downgrade_material(value: &mut serde_json::Value) {
     let Some(object) = value.as_object_mut() else {
         return;
     };
-    if object.get("material").and_then(serde_json::Value::as_str) == Some("acrylic") {
-        object.insert("material".into(), "mica".into());
-        object.insert(BACKDROP_KEY.into(), BACKDROP_ACRYLIC.into());
+    match object.get("material").and_then(serde_json::Value::as_str) {
+        Some("acrylic") => {
+            object.insert("material".into(), "mica".into());
+            object.insert(BACKDROP_KEY.into(), BACKDROP_ACRYLIC.into());
+        }
+        Some("liquid_glass") => {
+            object.insert("material".into(), "mica".into());
+            object.insert(BACKDROP_KEY.into(), BACKDROP_LIQUID_GLASS.into());
+        }
+        _ => {}
     }
 }
 
@@ -448,6 +456,8 @@ pub(crate) enum Material {
     MicaAlt,
     /// The desktop and the windows behind, blurred (`DWMSBT_TRANSIENTWINDOW`).
     Acrylic,
+    /// High-translucency Liquid Glass style over Windows 11 Acrylic with specular glass highlights.
+    LiquidGlass,
     Solid,
 }
 
@@ -3374,6 +3384,7 @@ mod tests {
             Material::Mica,
             Material::MicaAlt,
             Material::Acrylic,
+            Material::LiquidGlass,
             Material::Solid,
         ] {
             let saved = Settings {
@@ -3384,7 +3395,9 @@ mod tests {
             let bytes = std::fs::read(&path).unwrap();
             let old: Look010 = serde_json::from_slice(&bytes).unwrap();
             let read_as_expected = match material {
-                Material::Mica | Material::Acrylic => matches!(old.material, Material010::Mica),
+                Material::Mica | Material::Acrylic | Material::LiquidGlass => {
+                    matches!(old.material, Material010::Mica)
+                }
                 Material::MicaAlt => matches!(old.material, Material010::MicaAlt),
                 Material::Solid => matches!(old.material, Material010::Solid),
             };
@@ -3392,8 +3405,8 @@ mod tests {
             let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
             assert_eq!(
                 json.get("backdrop").is_some(),
-                material == Material::Acrylic,
-                "backdrop only for Acrylic"
+                matches!(material, Material::Acrylic | Material::LiquidGlass),
+                "backdrop only for Acrylic or LiquidGlass"
             );
             assert_eq!(load(&path).unwrap().material, material);
         }
