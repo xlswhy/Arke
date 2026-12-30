@@ -3966,12 +3966,23 @@ mod tests {
         assert_eq!(paper_background(), Background::from(hex(WHITE)));
         set_white_paper(false);
 
-        // User background tint propagates to both Liquid Glass frame and paper.
-        let plain_frame = frame();
-        let plain_paper = paper();
+        // User background tint propagates to Liquid Glass frame in Light mode and both frame and
+        // paper (including `paper_background`) in Dark mode (Light `MICA_PAPER_LIGHT` is `#ffffff`,
+        // where OKLCH in-gamut chroma is zero by design).
+        let plain_light_frame = frame();
         set_tint(Some(0x3b82f6));
-        assert_ne!(frame(), plain_frame);
-        assert_ne!(paper(), plain_paper);
+        assert_ne!(frame(), plain_light_frame);
+        set_tint(None);
+
+        set_dark(true);
+        set_dark_style(DarkStyle::Black);
+        let plain_dark_frame = frame();
+        let plain_dark_paper = paper();
+        let plain_dark_bg = paper_background();
+        set_tint(Some(0x3b82f6));
+        assert_ne!(frame(), plain_dark_frame);
+        assert_ne!(paper(), plain_dark_paper);
+        assert_ne!(paper_background(), plain_dark_bg);
         set_tint(None);
 
         // Menus are 100% opaque by default and become mildly translucent only when opted in.
