@@ -1303,12 +1303,22 @@ impl Sidebar {
     /// icons was (its right edge starting at the column's) while it fades in; it is in place and
     /// takes clicks from the first frame.
     fn render_full_sidebar(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+        let glass = theme::liquid_glass();
         let body = div()
             .flex_1()
             .min_h_0()
             .w_full()
             .flex()
             .flex_col()
+            .when(glass, |d| {
+                d.ml(theme::paper_gap())
+                    .my(theme::paper_gap())
+                    .mr(theme::s_2())
+                    .rounded(theme::r_paper())
+                    .bg(theme::sidebar_glass_gradient())
+                    .shadow(theme::elev_sidebar_glass())
+                    .overflow_hidden()
+            })
             .children(self.render_brand_row(cx))
             // Above the places while it is the first section (R-10); among them otherwise.
             .children(
@@ -1389,17 +1399,19 @@ impl Workspace {
 /// highlight travels to it (`motion::Glide`, see [`here_look`]) and this layer is drawn once it
 /// is there.
 fn here_layer() -> AnyElement {
+    let pills = theme::glass_pills();
     div()
         .absolute()
         .top_0()
         .left_0()
         .size_full()
-        .rounded(theme::r_8())
+        .rounded(theme::r_pill())
         .bg(theme::here_fill())
         // The outline goes inside: a shadow outside is cut off where a tile or a row touches the
         // edge of the scrolling sidebar (#220).
         .border_1()
         .border_color(theme::here_line())
+        .when(pills, |d| d.shadow(theme::elev_thumb()))
         .into_any_element()
 }
 
@@ -1408,7 +1420,7 @@ fn beside_look() -> crate::motion::Look {
     crate::motion::Look {
         fill: theme::wash_strong(),
         line: None,
-        radius: theme::r_8(),
+        radius: theme::r_pill(),
     }
 }
 
@@ -1417,7 +1429,7 @@ fn here_look() -> crate::motion::Look {
     crate::motion::Look {
         fill: theme::here_fill(),
         line: Some(theme::here_line()),
-        radius: theme::r_8(),
+        radius: theme::r_pill(),
     }
 }
 

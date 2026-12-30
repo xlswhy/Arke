@@ -191,6 +191,7 @@ mod lenient {
 const BACKDROP_KEY: &str = "backdrop";
 const BACKDROP_ACRYLIC: &str = "acrylic";
 const BACKDROP_LIQUID_GLASS: &str = "liquid_glass";
+const BACKDROP_LIQUID_GLASS_BLUR: &str = "liquid_glass_blur";
 
 /// Keys that are not fields but are read or written by code of their own, so they are never kept
 /// in [`Settings::other`] and written back: `backdrop` is written by [`downgrade_material`] only
@@ -220,6 +221,10 @@ fn downgrade_material(value: &mut serde_json::Value) {
         Some("liquid_glass") => {
             object.insert("material".into(), "mica".into());
             object.insert(BACKDROP_KEY.into(), BACKDROP_LIQUID_GLASS.into());
+        }
+        Some("liquid_glass_blur") => {
+            object.insert("material".into(), "mica".into());
+            object.insert(BACKDROP_KEY.into(), BACKDROP_LIQUID_GLASS_BLUR.into());
         }
         _ => {}
     }
@@ -456,8 +461,10 @@ pub(crate) enum Material {
     MicaAlt,
     /// The desktop and the windows behind, blurred (`DWMSBT_TRANSIENTWINDOW`).
     Acrylic,
-    /// High-translucency Liquid Glass style over Windows 11 Acrylic with specular glass highlights.
+    /// High-translucency Liquid Glass over Win11 Acrylic (smooth dragging, opaque when unfocused).
     LiquidGlass,
+    /// High-translucency Liquid Glass over Win32 Blurred backdrop (stays frosted when unfocused).
+    LiquidGlassBlur,
     Solid,
 }
 
@@ -1217,6 +1224,9 @@ pub(crate) struct Settings {
     pub(crate) tint: Tint,
     /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
     pub(crate) material: Material,
+    /// Floating glass capsule controls (path bar, search box, segmented controls, toolbar buttons)
+    /// when a Liquid Glass material is active.
+    pub(crate) glass_pills: bool,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// The weight of ordinary text (400 is regular), one the font has.
@@ -1553,6 +1563,7 @@ impl Default for Settings {
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
+            glass_pills: true,
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
             sidebar_collapsed: false,
@@ -3385,6 +3396,7 @@ mod tests {
             Material::MicaAlt,
             Material::Acrylic,
             Material::LiquidGlass,
+            Material::LiquidGlassBlur,
             Material::Solid,
         ] {
             let saved = Settings {
@@ -3395,9 +3407,10 @@ mod tests {
             let bytes = std::fs::read(&path).unwrap();
             let old: Look010 = serde_json::from_slice(&bytes).unwrap();
             let read_as_expected = match material {
-                Material::Mica | Material::Acrylic | Material::LiquidGlass => {
-                    matches!(old.material, Material010::Mica)
-                }
+                Material::Mica
+                | Material::Acrylic
+                | Material::LiquidGlass
+                | Material::LiquidGlassBlur => matches!(old.material, Material010::Mica),
                 Material::MicaAlt => matches!(old.material, Material010::MicaAlt),
                 Material::Solid => matches!(old.material, Material010::Solid),
             };
@@ -3405,7 +3418,10 @@ mod tests {
             let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
             assert_eq!(
                 json.get("backdrop").is_some(),
-                matches!(material, Material::Acrylic | Material::LiquidGlass),
+                matches!(
+                    material,
+                    Material::Acrylic | Material::LiquidGlass | Material::LiquidGlassBlur
+                ),
                 "backdrop only for Acrylic or LiquidGlass"
             );
             assert_eq!(load(&path).unwrap().material, material);

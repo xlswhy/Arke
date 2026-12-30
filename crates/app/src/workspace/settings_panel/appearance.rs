@@ -19,7 +19,7 @@ use gpui::{
 
 use super::rows::{
     OptionFont, Ui, card, choice, choice_with, expander, readable, row, row_over, set, sub_row,
-    sub_row_with, text_button,
+    sub_row_with, switch, text_button,
 };
 use super::tiles::{Held, THEME_TILE, mode_tiles, pick, radio_group, swatch, swatch_size};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
@@ -117,14 +117,32 @@ pub(super) fn file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
 }
 
 /// The materials of the sidebar and the top bar (Windows 11 only).
-pub(super) fn material_options() -> [(Material, Cow<'static, str>); 5] {
+pub(super) fn material_options() -> [(Material, Cow<'static, str>); 6] {
     [
         (Material::Mica, t!("material.mica")),
         (Material::MicaAlt, t!("material.mica_alt")),
         (Material::Acrylic, t!("material.acrylic")),
+        (Material::LiquidGlassBlur, t!("material.liquid_glass_blur")),
         (Material::LiquidGlass, t!("material.liquid_glass")),
         (Material::Solid, t!("material.solid")),
     ]
+}
+
+/// Whether the floating glass pills toggle is shown: when a Liquid Glass material is selected.
+pub(super) fn glass_pills_shown(p: &Page<'_>) -> bool {
+    theme::mica_available()
+        && matches!(p.s.material, Material::LiquidGlass | Material::LiquidGlassBlur)
+}
+
+/// Toggle for Apple-style floating capsule controls in Liquid Glass mode.
+pub(super) fn glass_pills(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.glass_pills"),
+        Some(t!("settings.glass_pills_desc")),
+        switch("glass-pills", p.s.glass_pills, |st| {
+            st.glass_pills = !st.glass_pills;
+        }),
+    )
 }
 
 /// Whether the material is shown: on Windows 11 only. Without it the tint is the card's own row.

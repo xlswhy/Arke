@@ -648,11 +648,21 @@ pub(super) static ROWS: &[Row] = &[
         appearance::material,
     )
     .when(appearance::material_shown)
-    .words(&["mica", "acrylic", "liquid", "glass", "material", "transparency"])
+    .words(&["mica", "acrylic", "liquid", "glass", "blur", "material", "transparency"])
     .holds(plain!(material, |s| label_of(
         &appearance::material_options(),
         &s.material
     ))),
+    Row::new(
+        (P::Appearance, G::Colors, 45),
+        "glass-pills",
+        "settings.glass_pills",
+        appearance::glass_pills,
+    )
+    .sub()
+    .when(appearance::glass_pills_shown)
+    .words(&["pill", "capsule", "liquid", "glass", "rounded"])
+    .holds(on_off!(glass_pills)),
     Row::new(
         (P::Appearance, G::Colors, 50),
         "tint",

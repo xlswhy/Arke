@@ -564,23 +564,77 @@ material.acrylic:
   sk: Acrylic
   cs: Acrylic
 material.liquid_glass:
-  en: Liquid Glass
-  zh-TW: 液態玻璃
-  zh-CN: 液态玻璃
-  de: Liquid Glass
-  es: Liquid Glass
-  pt-BR: Liquid Glass
-  ja: リキッドグラス
-  ru: "Liquid Glass"
-  fr: "Liquid Glass"
-  ko: "리퀴드 글래스"
-  th: "Liquid Glass"
-  vi: Liquid Glass
-  it: Liquid Glass
-  pl: Liquid Glass
-  uk: Liquid Glass
-  sk: Liquid Glass
-  cs: Liquid Glass
+  en: Liquid Glass (Smooth)
+  zh-TW: 液態玻璃（絲滑）
+  zh-CN: 液态玻璃（丝滑）
+  de: Liquid Glass (Flüssig)
+  es: Liquid Glass (Suave)
+  pt-BR: Liquid Glass (Suave)
+  ja: リキッドグラス（滑らか）
+  ru: "Liquid Glass (Плавный)"
+  fr: "Liquid Glass (Fluide)"
+  ko: "리퀴드 글래스 (부드러움)"
+  th: "Liquid Glass (Smooth)"
+  vi: Liquid Glass (Smooth)
+  it: Liquid Glass (Fluido)
+  pl: Liquid Glass (Płynny)
+  uk: Liquid Glass (Плавний)
+  sk: Liquid Glass (Plynulý)
+  cs: Liquid Glass (Plynulý)
+material.liquid_glass_blur:
+  en: Liquid Glass (Always Blur)
+  zh-TW: 液態玻璃（始終模糊）
+  zh-CN: 液态玻璃（始终模糊）
+  de: Liquid Glass (Immer unscharf)
+  es: Liquid Glass (Siempre difuminado)
+  pt-BR: Liquid Glass (Sempre desfocado)
+  ja: リキッドグラス（常時ぼかし）
+  ru: "Liquid Glass (Всегда размытие)"
+  fr: "Liquid Glass (Flou permanent)"
+  ko: "리퀴드 글래스 (항상 흐림)"
+  th: "Liquid Glass (Always Blur)"
+  vi: Liquid Glass (Always Blur)
+  it: Liquid Glass (Sfocatura costante)
+  pl: Liquid Glass (Zawsze rozmyty)
+  uk: Liquid Glass (Завжди розмиття)
+  sk: Liquid Glass (Vždy rozmazané)
+  cs: Liquid Glass (Vždy rozmazané)
+settings.glass_pills:
+  en: Floating capsule controls
+  zh-TW: 膠囊懸浮控制項
+  zh-CN: 胶囊悬浮控件
+  de: Schwebende Kapsel-Steuerelemente
+  es: Controles flotantes tipo cápsula
+  pt-BR: Controles flutuantes em cápsula
+  ja: カプセル型フローティングコントロール
+  ru: "Плавающие капсульные элементы"
+  fr: "Contrôles flottants en pilule"
+  ko: "플로팅 캡슐 컨트롤"
+  th: "Floating capsule controls"
+  vi: Floating capsule controls
+  it: Controlli a capsula fluttuanti
+  pl: Pływające kontrolki kapsułkowe
+  uk: Плаваючі капсульні елементи
+  sk: Plávajúce kapsulové prvky
+  cs: Plovoucí kapslové prvky
+settings.glass_pills_desc:
+  en: Style the address bar, search box, segmented controls, toolbar buttons and active tabs as rounded glass capsules.
+  zh-TW: 將網址列、搜尋框、分段切換、工具列按鈕與作用中分頁顯示為圓潤玻璃膠囊。
+  zh-CN: 将地址栏、搜索框、分段切换、工具栏按钮与活动标签页显示为圆润玻璃胶囊。
+  de: Adressleiste, Suchfeld, Segmentsteuerungen, Symbolleisten-Schaltflächen und aktive Tabs als abgerundete Glaskapseln darstellen.
+  es: Muestra la barra de direcciones, búsqueda, controles segmentados, botones y pestañas activas como cápsulas de vidrio.
+  pt-BR: Exibe barra de endereço, busca, controles segmentados, botões e abas ativas como cápsulas de vidro.
+  ja: アドレスバー、検索ボックス、セグメント、ツールバーボタン、アクティブタブを丸いガラスカプセルにします。
+  ru: "Оформлять адресную строку, поиск, переключатели, кнопки и активные вкладки как стеклянные капсулы."
+  fr: "Afficher la barre d’adresse, la recherche, les contrôles segmentés, les boutons et les onglets actifs en pilules de verre."
+  ko: "주소 표시줄, 검색 상자, 세그먼트 컨트롤, 도구 모음 버튼 및 활성 탭을 유리 캡슐 모양으로 표시합니다."
+  th: "Style the address bar, search box, segmented controls, toolbar buttons and active tabs as rounded glass capsules."
+  vi: Style the address bar, search box, segmented controls, toolbar buttons and active tabs as rounded glass capsules.
+  it: Mostra barra degli indirizzi, ricerca, controlli segmentati, pulsanti e schede attive come capsule di vetro.
+  pl: Wyświetlaj pasek adresu, wyszukiwanie, przyciski i aktywne karty jako zaokrąglone szklane kapsułki.
+  uk: Відображати адресний рядок, пошук, перемикачі, кнопки та активні вкладки як скляні капсули.
+  sk: Zobraziť panel s adresou, vyhľadávanie, prepínače, tlačidlá a aktívne karty ako sklenené kapsuly.
+  cs: Zobrazit adresní řádek, vyhledávání, přepínače, tlačítka a aktivní karty jako skleněné kapsle.
 material.solid:
   en: Solid
   zh-TW: 實色

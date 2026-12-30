@@ -1285,6 +1285,7 @@ impl Explorer {
         // the buttons around it. Its line is there in every state, clear at rest, so nothing
         // moves when it shows.
         let (fill, line) = path_field(self.path_bar.editing);
+        let pills = theme::glass_pills();
         let bar = div()
             .id("path-bar")
             .debug_selector(|| "path-bar".to_owned())
@@ -1295,11 +1296,12 @@ impl Explorer {
             .h(theme::h_ctl())
             .flex()
             .items_center()
-            .px(theme::s_4())
-            .rounded(theme::r_8())
+            .px(if pills { theme::s_8() } else { theme::s_4() })
+            .rounded(if pills { theme::R_FULL } else { theme::r_8() })
             .border_1()
             .bg(fill)
             .border_color(line)
+            .when(pills, |d| d.shadow(theme::elev_pill_glass()))
             .child(capture);
         if self.path_bar.editing {
             return bar

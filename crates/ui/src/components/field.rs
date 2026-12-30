@@ -16,18 +16,30 @@ use crate::theme;
 /// the paper inside the accent's line while it has the focus. The caller puts the [`TextInput`]
 /// in it (or uses [`field`]) and sets its width. The placeholder's color is the input's own.
 pub fn field_frame(focused: bool) -> Div {
+    let pills = theme::glass_pills();
+    let radius = if pills { theme::r_12() } else { theme::r_8() };
     div()
         .h(theme::h_ctl())
         .px(theme::s_8())
         .flex()
         .items_center()
-        .rounded(theme::r_8())
+        .rounded(radius)
         .border_1()
         .when(focused, |d| {
-            d.bg(theme::surface()).border_color(theme::signal_line())
+            d.bg(if pills {
+                theme::here_fill()
+            } else {
+                theme::surface()
+            })
+            .border_color(theme::signal_line())
         })
         .when(!focused, |d| {
-            d.bg(theme::wash()).border_color(theme::line())
+            d.bg(if pills { theme::card() } else { theme::wash() })
+                .border_color(if pills {
+                    theme::here_line()
+                } else {
+                    theme::line()
+                })
         })
 }
 
@@ -41,6 +53,15 @@ pub fn field(input: &Entity<TextInput>, window: &Window, cx: &App) -> Div {
 /// so an empty box sits quietly in its bar. The path bar wears the same, so the two read as the
 /// same kind of field.
 pub fn search_field(focused: bool, typed: bool) -> (Rgba, Rgba) {
+    if theme::glass_pills() {
+        return if focused {
+            (theme::here_fill(), theme::signal_line())
+        } else if typed {
+            (theme::here_fill(), theme::line_strong())
+        } else {
+            (theme::card(), theme::here_line())
+        };
+    }
     if focused {
         (theme::surface(), theme::signal_line())
     } else if typed {
@@ -54,15 +75,17 @@ pub fn search_field(focused: bool, typed: bool) -> (Rgba, Rgba) {
 /// something is typed): a [`field_frame`] colored as [`search_field`].
 pub fn search_frame(focused: bool, typed: bool) -> Div {
     let (fill, line) = search_field(focused, typed);
+    let pills = theme::glass_pills();
     div()
         .h(theme::h_ctl())
         .pl(theme::s_12())
-        .pr(theme::s_4())
+        .pr(if pills { theme::s_6() } else { theme::s_4() })
         .flex()
         .items_center()
         .gap(theme::s_6())
-        .rounded(theme::r_8())
+        .rounded(if pills { theme::R_FULL } else { theme::r_8() })
         .border_1()
         .bg(fill)
         .border_color(line)
+        .when(pills, |d| d.shadow(theme::elev_pill_glass()))
 }

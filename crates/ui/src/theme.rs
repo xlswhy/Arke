@@ -22,7 +22,10 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 
 use arke_core::filetype::FileKind;
 use arke_core::tags::TagColor;
-use gpui::{BoxShadow, FontWeight, Hsla, Pixels, Rgba, point, px};
+use gpui::{
+    Background, BoxShadow, FontWeight, Hsla, Pixels, Rgba, linear_color_stop, linear_gradient,
+    point, px,
+};
 
 use crate::assets::Icon;
 
@@ -541,6 +544,11 @@ pub fn r_row() -> Pixels {
     } else {
         by_room(6., 8., 8.)
     }
+}
+
+/// Corner radius of pills and cards in Liquid Glass (softer Apple-style curves).
+pub fn r_pill() -> Pixels {
+    if glass_pills() { r_12() } else { r_8() }
 }
 
 // --- The photo wall (#289) ---
@@ -1066,8 +1074,10 @@ static DARK_STYLE: AtomicU8 = AtomicU8::new(DarkStyle::Black as u8);
 static MICA: AtomicBool = AtomicBool::new(false);
 /// The backdrop is Acrylic rather than Mica (only counts while [`MICA`] is on).
 static ACRYLIC: AtomicBool = AtomicBool::new(false);
-/// Liquid Glass style over Windows 11 Acrylic backdrop (only counts while [`MICA`] is on).
+/// Liquid Glass style over Windows 11 Acrylic/Blurred backdrop (only counts while [`MICA`] is on).
 static LIQUID_GLASS: AtomicBool = AtomicBool::new(false);
+/// Whether floating capsule/pill controls are enabled in Liquid Glass mode.
+static GLASS_PILLS: AtomicBool = AtomicBool::new(true);
 /// The frame (sidebar, top bar) takes the paper's color, as the file list (#576).
 static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
 /// The light theme's paper (the file list, the preview) is opaque white, whatever the material.
@@ -1317,6 +1327,19 @@ pub fn set_liquid_glass(on: bool) {
 /// Whether the translucent Liquid Glass style is active.
 pub fn liquid_glass() -> bool {
     mica() && LIQUID_GLASS.load(Ordering::Relaxed)
+}
+
+/// Enables or disables floating glass capsule controls (path bar, search box, segmented controls,
+/// toolbar icon buttons, active tabs) while Liquid Glass is active.
+pub fn set_glass_pills(on: bool) {
+    if GLASS_PILLS.swap(on, Ordering::Relaxed) != on {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Whether floating glass capsule controls are currently active.
+pub fn glass_pills() -> bool {
+    liquid_glass() && GLASS_PILLS.load(Ordering::Relaxed)
 }
 
 /// How much of what Mica's layers leave showing Acrylic's layers cover too. Acrylic is lighter
@@ -1624,12 +1647,12 @@ pub fn frame() -> Rgba {
     }
     if liquid_glass() {
         if tinted() {
-            return alpha(base, if is_dark() { 0.42 } else { 0.36 });
+            return alpha(base, if is_dark() { 0.36 } else { 0.30 });
         }
         return if is_dark() {
-            alpha(hex(0x12161e), 0.28)
+            alpha(hex(0x0e121a), 0.20)
         } else {
-            alpha(hex(0xf4f8ff), 0.22)
+            alpha(hex(0xf0f6ff), 0.14)
         };
     }
     // Use a heavier layer when tinted, otherwise the material washes out the color.
@@ -1667,9 +1690,9 @@ pub fn here_fill() -> Rgba {
     }
     if liquid_glass() {
         return if is_dark() {
-            alpha(hex(0xffffff), 0.14)
+            alpha(hex(0xffffff), 0.16)
         } else {
-            alpha(hex(0xffffff), 0.78)
+            alpha(hex(0xffffff), 0.86)
         };
     }
     let paper = paper();
@@ -1724,6 +1747,43 @@ pub fn paper() -> Rgba {
     alpha(
         base,
         over_material(PAPER_OVER_MICA[usize::from(is_dark())], ACRYLIC_PAPER_COVER),
+    )
+}
+
+/// 135-degree Apple Liquid Glass skylight gradient for main floating glass sheets (file list,
+/// Home, Settings, preview). Respects "White files area" when active in light mode.
+pub fn paper_glass_gradient() -> Background {
+    if white_paper() {
+        return linear_gradient(
+            135.,
+            linear_color_stop(hex(WHITE), 0.),
+            linear_color_stop(hex(WHITE), 1.),
+        );
+    }
+    let (top_left, bottom_right) = if is_dark() {
+        (alpha(hex(0x303848), 0.52), alpha(hex(0x161a24), 0.40))
+    } else {
+        (alpha(hex(0xffffff), 0.72), alpha(hex(0xe8f2ff), 0.50))
+    };
+    linear_gradient(
+        135.,
+        linear_color_stop(top_left, 0.),
+        linear_color_stop(bottom_right, 1.),
+    )
+}
+
+/// Floating Liquid Glass island gradient for the sidebar: airier than the file list sheet so
+/// the two islands create a crisp macOS Finder depth hierarchy.
+pub fn sidebar_glass_gradient() -> Background {
+    let (top_left, bottom_right) = if is_dark() {
+        (alpha(hex(0x242a36), 0.40), alpha(hex(0x12161e), 0.28))
+    } else {
+        (alpha(hex(0xffffff), 0.48), alpha(hex(0xeaf3ff), 0.30))
+    };
+    linear_gradient(
+        145.,
+        linear_color_stop(top_left, 0.),
+        linear_color_stop(bottom_right, 1.),
     )
 }
 
@@ -1974,12 +2034,18 @@ pub fn line_strong() -> Rgba {
 /// Under the pointer: outlined and quiet buttons, quiet icon buttons, menu and list rows, a toggle
 /// that is off. Also a text box's fill at rest.
 pub fn wash() -> Rgba {
+    if liquid_glass() && !is_dark() {
+        return alpha(hex(0x0f172a), 0.048);
+    }
     alpha(p().ink, p().a_wash)
 }
 /// Pressed: outlined, subtle and quiet buttons, icon buttons, menu rows, a toggle that is off.
 /// Also under the pointer where the light [`wash`] would vanish (icon buttons in a bar, subtle
 /// buttons), a toggle that is on, the row the arrow keys are on and an unfocused selection.
 pub fn wash_strong() -> Rgba {
+    if liquid_glass() && !is_dark() {
+        return alpha(hex(0x0f172a), 0.088);
+    }
     alpha(p().ink, p().a_wash_strong)
 }
 
@@ -2363,6 +2429,51 @@ pub fn elev_1() -> Vec<BoxShadow> {
     }
     vec![hairline(line())]
 }
+
+/// Floating Liquid Glass sidebar island shadow: delicate lift + luminous white specular rim.
+pub fn elev_sidebar_glass() -> Vec<BoxShadow> {
+    let [rim, top, bottom] = glass_inset_sheen(true);
+    let edge = if is_dark() {
+        hairline(alpha(hex(0x000000), 0.28))
+    } else {
+        drop_shadow(alpha(hex(0x0f172a), 0.07), 0., 1.5)
+    };
+    let drop = drop_shadow(
+        alpha(hex(0x0f172a), if is_dark() { 0.24 } else { 0.08 }),
+        4.,
+        18.,
+    );
+    vec![edge, drop, rim, top, bottom]
+}
+
+/// Floating glass pill shadow for path bar, search box and capsule controls in Liquid Glass.
+pub fn elev_pill_glass() -> Vec<BoxShadow> {
+    let rim = if is_dark() {
+        alpha(hex(0xffffff), 0.20)
+    } else {
+        alpha(hex(0xffffff), 0.90)
+    };
+    let top = if is_dark() {
+        alpha(hex(0xffffff), 0.10)
+    } else {
+        alpha(hex(0xffffff), 0.65)
+    };
+    vec![
+        drop_shadow(
+            alpha(hex(0x0f172a), if is_dark() { 0.20 } else { 0.06 }),
+            1.5,
+            4.,
+        ),
+        inner_hairline(rim),
+        BoxShadow {
+            color: top.into(),
+            offset: point(px(0.), px(1.)),
+            blur_radius: px(2.5),
+            spread_radius: px(0.),
+            inset: true,
+        },
+    ]
+}
 /// Raised paper (the list sheet, Home, Settings).
 ///
 /// The first shadow is always the outer edge. In the
@@ -2568,6 +2679,13 @@ pub fn elev_window() -> Vec<BoxShadow> {
 /// segment reads as a raised pill; the dark theme darkens instead of lightening, because the
 /// thumb there is the overlay gray.
 pub fn segment_track() -> Rgba {
+    if glass_pills() {
+        return if is_dark() {
+            alpha(hex(0xffffff), 0.08)
+        } else {
+            alpha(hex(0x0f172a), 0.06)
+        };
+    }
     if is_dark() {
         alpha(hex(0x000000), 0.22)
     } else {
@@ -2576,6 +2694,13 @@ pub fn segment_track() -> Rgba {
 }
 /// The selected segment: white in the light theme, the overlay gray in the dark one.
 pub fn segment_thumb() -> Rgba {
+    if glass_pills() {
+        return if is_dark() {
+            alpha(hex(0xffffff), 0.18)
+        } else {
+            alpha(hex(0xffffff), 0.88)
+        };
+    }
     p().overlay
 }
 /// The selected segment in a panel: in the dark theme [`segment_thumb`] is the panel's own color
@@ -2589,6 +2714,9 @@ pub fn segment_thumb_on_overlay() -> Rgba {
 }
 /// The selected segment's lift: a hairline and a 1 px soft shadow.
 pub fn elev_thumb() -> Vec<BoxShadow> {
+    if glass_pills() {
+        return elev_pill_glass();
+    }
     vec![
         hairline(line()),
         drop_shadow(alpha(p().veil, if is_dark() { 0.3 } else { 0.08 }), 1., 2.),

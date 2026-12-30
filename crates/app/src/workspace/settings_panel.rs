@@ -1661,6 +1661,9 @@ impl Render for SettingsPanel {
                     .mb(theme::paper_gap())
                     .rounded(theme::r_paper())
                     .bg(theme::paper())
+                    .when(theme::liquid_glass(), |d| {
+                        d.bg(theme::paper_glass_gradient())
+                    })
                     .shadow(theme::elev_2())
                     .overflow_hidden()
                     .child(

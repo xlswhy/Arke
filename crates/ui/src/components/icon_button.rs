@@ -36,11 +36,21 @@ pub enum IconButtonSize {
 impl IconButtonSize {
     /// The square's side, its corner radius and the icon's size.
     fn metrics(self) -> (Pixels, Pixels, Pixels) {
+        let pills = theme::glass_pills();
+        let round = if pills { theme::R_FULL } else { theme::r_8() };
         match self {
-            Self::Small => (theme::s_20(), theme::r_4(), theme::icon_sm()),
-            Self::Compact => (theme::h_ctl_xs(), theme::r_4(), theme::icon()),
-            Self::Medium => (theme::h_ctl_sm(), theme::r_8(), theme::icon()),
-            Self::Large => (theme::h_ctl(), theme::r_8(), theme::icon()),
+            Self::Small => (
+                theme::s_20(),
+                if pills { theme::R_FULL } else { theme::r_4() },
+                theme::icon_sm(),
+            ),
+            Self::Compact => (
+                theme::h_ctl_xs(),
+                if pills { theme::R_FULL } else { theme::r_4() },
+                theme::icon(),
+            ),
+            Self::Medium => (theme::h_ctl_sm(), round, theme::icon()),
+            Self::Large => (theme::h_ctl(), round, theme::icon()),
         }
     }
 }

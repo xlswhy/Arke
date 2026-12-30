@@ -161,14 +161,15 @@ impl RenderOnce for Card {
                 .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
                 .child(row)
         });
+        let glass = theme::liquid_glass();
         let mut el = div().flex().flex_col().children(heading).child(
             div()
                 .flex()
                 .flex_col()
-                .rounded(theme::r_8())
+                .rounded(theme::r_pill())
                 .bg(theme::card())
-                .border_1()
-                .border_color(theme::line())
+                .when(!glass, |d| d.border_1().border_color(theme::line()))
+                .when(glass, |d| d.shadow(theme::elev_1()))
                 .overflow_hidden()
                 .children(rows),
         );

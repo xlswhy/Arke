@@ -7,7 +7,8 @@
 use std::path::{Path, PathBuf};
 
 use super::{
-    BACKDROP_ACRYLIC, BACKDROP_KEY, BACKDROP_LIQUID_GLASS, Material, Settings, SidebarSection,
+    BACKDROP_ACRYLIC, BACKDROP_KEY, BACKDROP_LIQUID_GLASS, BACKDROP_LIQUID_GLASS_BLUR, Material,
+    Settings, SidebarSection,
 };
 
 /// Schema version of the settings file, written in it as `version`. A file without one is version
@@ -151,6 +152,7 @@ impl Settings {
         match map.get(BACKDROP_KEY).and_then(serde_json::Value::as_str) {
             Some(BACKDROP_ACRYLIC) => self.material = Material::Acrylic,
             Some(BACKDROP_LIQUID_GLASS) => self.material = Material::LiquidGlass,
+            Some(BACKDROP_LIQUID_GLASS_BLUR) => self.material = Material::LiquidGlassBlur,
             _ => {}
         }
     }

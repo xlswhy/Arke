@@ -31,12 +31,15 @@ impl Segmented {
     /// debug selector).
     pub fn into_div(self) -> Div {
         let Self { children, refine } = self;
+        let pills = theme::glass_pills();
+        let radius = if pills { theme::R_FULL } else { theme::r_8() };
         let mut el = div()
             .flex()
             .gap(theme::s_2())
             .p(theme::s_2())
-            .rounded(theme::r_8())
+            .rounded(radius)
             .bg(theme::segment_track())
+            .when(pills, |d| d.border_1().border_color(theme::here_line()))
             .children(children);
         el.style().refine(&refine);
         el
@@ -64,7 +67,11 @@ impl RenderOnce for Segmented {
 /// A segment's corner radius: the track's less its padding, so the raised segment's corners run
 /// parallel to the track's (outer - padding = inner). 6 px at 100%.
 pub fn segment_radius() -> Pixels {
-    theme::r_8() - theme::s_2()
+    if theme::glass_pills() {
+        theme::R_FULL
+    } else {
+        theme::r_8() - theme::s_2()
+    }
 }
 
 /// Styles `el` as one segment of a [`Segmented`] track: rounded inside the track, raised with the

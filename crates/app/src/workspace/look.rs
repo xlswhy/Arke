@@ -91,12 +91,19 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     // Material follows the setting; machines without Mica always get solid (Acrylic included).
     theme::set_mica(look.material != crate::settings::Material::Solid);
     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
-    theme::set_liquid_glass(look.material == crate::settings::Material::LiquidGlass);
+    theme::set_liquid_glass(matches!(
+        look.material,
+        crate::settings::Material::LiquidGlass | crate::settings::Material::LiquidGlassBlur
+    ));
+    theme::set_glass_pills(look.glass_pills);
     window.set_background_appearance(if theme::mica() {
         match look.material {
             crate::settings::Material::MicaAlt => gpui::WindowBackgroundAppearance::MicaAltBackdrop,
             crate::settings::Material::Acrylic | crate::settings::Material::LiquidGlass => {
                 gpui::WindowBackgroundAppearance::AcrylicBackdrop
+            }
+            crate::settings::Material::LiquidGlassBlur => {
+                gpui::WindowBackgroundAppearance::Blurred
             }
             crate::settings::Material::Mica | crate::settings::Material::Solid => {
                 gpui::WindowBackgroundAppearance::MicaBackdrop
