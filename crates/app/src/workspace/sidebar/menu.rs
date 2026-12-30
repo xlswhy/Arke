@@ -1666,7 +1666,7 @@ impl Workspace {
                 .overflow_y_scroll()
                 .py(theme::s_4())
                 .rounded(theme::r_12())
-                .bg(theme::overlay())
+                .bg(theme::menu_surface())
                 .shadow(theme::elev_menu())
                 .ui_font()
                 .text_size(theme::fs_14())

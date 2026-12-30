@@ -216,6 +216,11 @@ pub(crate) fn sync_ui_settings(cx: &mut gpui::App) {
 /// Gives a window a dark or light frame: the frame is the system's here, left as it is.
 pub(crate) fn set_dark_frame(_window: WindowRef, _dark: bool) {}
 
+/// Whether the system is Windows 11 (build 22000+): not here.
+pub(crate) fn is_windows_11() -> bool {
+    false
+}
+
 /// Whether the system draws Mica behind windows: not here.
 pub(crate) fn supports_mica() -> bool {
     false

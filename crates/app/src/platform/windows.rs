@@ -48,7 +48,7 @@ use windows::core::{GUID, Interface, PCWSTR};
 // the app reaches it through here.
 pub(crate) use arke_platform::windows::{
     animations_enabled, background_work_ok, connection_metered, dos_device, double_click_time,
-    file_in_use, fixed_drive_roots, is_network_path, listed_drives, lower_io_priority,
+    file_in_use, fixed_drive_roots, is_network_path, is_windows_11, listed_drives, lower_io_priority,
     mouse_hover_time, move_cursor_to, network_drive_roots, os_str_to_wide, os_string_from_wide,
     raw_command_line, read_reg_dword, read_reg_string, reg_subkeys, run_elevated, set_dark_frame,
     shortcut_naming, shutting_down, snap_to_default_button, supports_mica, system_accent,
@@ -806,7 +806,7 @@ pub(crate) fn refresh_ui_settings() {
 /// which text fell back to anyway, but named, so the weight chosen in Settings is drawn and the
 /// weights offered are its own. A fallback font is drawn at its regular weight (#1408).
 fn windows10_ui_font() -> Option<&'static str> {
-    (!supports_mica()).then_some("Segoe UI")
+    (!is_windows_11()).then_some("Segoe UI")
 }
 
 /// [`refresh_ui_settings`], and the animation setting applied to GPUI, so every `with_animation`
@@ -2520,7 +2520,7 @@ impl Shell for WinShell {
             .flatten();
         let result = if let Some(item) = item {
             open_item_as(&item, owner)
-        } else if supports_mica() {
+        } else if is_windows_11() {
             open_as(path, owner).or_else(|e| {
                 log::warn!(
                     "openas failed for {}, falling back to SHOpenWithDialog: {e:?}",

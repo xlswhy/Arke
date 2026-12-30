@@ -591,18 +591,15 @@ pub fn os_string_from_wide(units: &[u16]) -> std::ffi::OsString {
     std::ffi::OsString::from_wide(units)
 }
 
+/// Windows 11 (build 22000+), used for Windows 11 shell/font/archive behavior checks.
+pub fn is_windows_11() -> bool {
+    windows_version().is_some_and(|(major, _, build)| major >= 10 && build >= 22000)
+}
+
 /// Windows 11 22H2 (build 22621+), which `DWMWA_SYSTEMBACKDROP_TYPE` (Mica/Mica Alt/Acrylic)
 /// requires. RtlGetVersion ignores the compatibility manifest.
 pub fn supports_mica() -> bool {
-    use windows::Wdk::System::SystemServices::RtlGetVersion;
-    use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
-    let mut info = OSVERSIONINFOW {
-        dwOSVersionInfoSize: u32::try_from(size_of::<OSVERSIONINFOW>()).unwrap_or(0),
-        ..Default::default()
-    };
-    // SAFETY: info has its size set and is a valid out pointer.
-    let status = unsafe { RtlGetVersion(&raw mut info) };
-    status.is_ok() && info.dwMajorVersion >= 10 && info.dwBuildNumber >= 22621
+    windows_version().is_some_and(|(major, _, build)| major >= 10 && build >= 22621)
 }
 
 /// UI language: `ARKE_LANG` wins, otherwise Windows' display language, as one of the languages of

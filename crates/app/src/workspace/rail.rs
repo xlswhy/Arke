@@ -679,7 +679,7 @@ impl Sidebar {
         }
         Some(
             marks::mark(div(), Mark::SidebarTop)
-                .w(theme::sidebar_full_width())
+                .w_full()
                 .h(theme::h_bar())
                 .flex_none()
                 .flex()
@@ -714,7 +714,12 @@ impl Sidebar {
         use crate::layout::Item;
         let mark = theme::s_4() + theme::icon() + theme::s_8() + theme::s_2();
         let toggle = theme::s_2() + theme::h_ctl() + theme::s_8();
-        let room = theme::sidebar_full_width() - theme::s_12() - mark - toggle;
+        let inset = if theme::glass_sidebar_island() {
+            theme::paper_gap() + theme::s_2()
+        } else {
+            gpui::px(0.)
+        };
+        let room = theme::sidebar_full_width() - inset - theme::s_12() - mark - toggle;
         let button = theme::h_ctl() + theme::s_2();
         for item in [Item::EditLayout, Item::Refresh, Item::Forward] {
             if button * here.len() as f32 <= room {

@@ -557,11 +557,6 @@ pub fn r_tab() -> Pixels {
     if glass_pills() { r_12() } else { r_8() }
 }
 
-/// Corner radius of pills in Liquid Glass (alias of [`r_tab`]).
-pub fn r_pill() -> Pixels {
-    r_tab()
-}
-
 // --- The photo wall (#289) ---
 
 /// Space between the pictures of the photo wall, across and down: narrow, so the pictures make one
@@ -1386,8 +1381,13 @@ pub fn set_glass_sidebar_island(on: bool) {
 }
 
 /// Whether the sidebar should render as a detached floating glass island.
+/// Inactive when the frame is unified with paper, or when the sidebar is collapsed/hidden.
 pub fn glass_sidebar_island() -> bool {
-    liquid_glass() && !frame_is_paper() && GLASS_SIDEBAR_ISLAND.load(Ordering::Relaxed)
+    liquid_glass()
+        && !frame_is_paper()
+        && !sidebar_collapsed()
+        && !sidebar_gone()
+        && GLASS_SIDEBAR_ISLAND.load(Ordering::Relaxed)
 }
 
 /// Enables or disables floating glass capsule controls (path bar, search box, segmented controls,
@@ -1427,28 +1427,45 @@ pub fn glass_menu_translucency() -> bool {
     liquid_glass() && GLASS_MENU_TRANSLUCENCY.load(Ordering::Relaxed)
 }
 
-/// Frame opacity under Liquid Glass for light and dark themes, tuned by [`glass_clarity`] so
-/// text stays readable (>= 4.5:1) over mid-gray and warm/dark backdrops.
+/// Frame opacity under Liquid Glass for light and dark themes, tuned by [`glass_clarity`] and
+/// [`dark_style`] so text stays readable (>= 4.5:1) over mid-gray and varied wallpapers.
 fn glass_frame_alpha() -> f32 {
-    match (glass_clarity(), is_dark()) {
-        (GlassClarity::Clear, false) => 0.58,
-        (GlassClarity::Balanced, false) => 0.68,
-        (GlassClarity::Bright, false) => 0.78,
-        (GlassClarity::Clear, true) => 0.75,
-        (GlassClarity::Balanced, true) => 0.80,
-        (GlassClarity::Bright, true) => 0.86,
+    if is_dark() {
+        match (dark_style(), glass_clarity()) {
+            (DarkStyle::Gray, GlassClarity::Clear) => 0.82,
+            (DarkStyle::Gray, GlassClarity::Balanced) => 0.87,
+            (DarkStyle::Gray, GlassClarity::Bright) => 0.92,
+            (_, GlassClarity::Clear) => 0.80,
+            (_, GlassClarity::Balanced) => 0.86,
+            (_, GlassClarity::Bright) => 0.91,
+        }
+    } else {
+        match glass_clarity() {
+            GlassClarity::Clear => 0.62,
+            GlassClarity::Balanced => 0.73,
+            GlassClarity::Bright => 0.80,
+        }
     }
 }
 
-/// Paper gradient top-left and bottom-right alphas under Liquid Glass, tuned by [`glass_clarity`].
+/// Paper gradient top-left and bottom-right alphas under Liquid Glass, tuned by [`glass_clarity`]
+/// and [`dark_style`].
 fn glass_paper_alphas() -> (f32, f32) {
-    match (glass_clarity(), is_dark()) {
-        (GlassClarity::Clear, false) => (0.76, 0.66),
-        (GlassClarity::Balanced, false) => (0.85, 0.75),
-        (GlassClarity::Bright, false) => (0.93, 0.85),
-        (GlassClarity::Clear, true) => (0.78, 0.72),
-        (GlassClarity::Balanced, true) => (0.84, 0.78),
-        (GlassClarity::Bright, true) => (0.90, 0.84),
+    if is_dark() {
+        match (dark_style(), glass_clarity()) {
+            (DarkStyle::Gray, GlassClarity::Clear) => (0.84, 0.78),
+            (DarkStyle::Gray, GlassClarity::Balanced) => (0.89, 0.83),
+            (DarkStyle::Gray, GlassClarity::Bright) => (0.93, 0.88),
+            (_, GlassClarity::Clear) => (0.82, 0.76),
+            (_, GlassClarity::Balanced) => (0.87, 0.81),
+            (_, GlassClarity::Bright) => (0.92, 0.86),
+        }
+    } else {
+        match glass_clarity() {
+            GlassClarity::Clear => (0.76, 0.68),
+            GlassClarity::Balanced => (0.85, 0.77),
+            GlassClarity::Bright => (0.93, 0.85),
+        }
     }
 }
 
@@ -1765,9 +1782,10 @@ pub fn frame() -> Rgba {
         } else {
             hex(0xf8fbff)
         };
-        // Keep the root backdrop slightly airier when the sidebar renders its own floating island.
-        let root_a = if glass_sidebar_island() {
-            (a - 0.14).max(0.42)
+        // Keep the light root backdrop slightly airier when the sidebar renders its own floating
+        // island; dark root retains full opacity to protect contrast outside the island.
+        let root_a = if glass_sidebar_island() && !is_dark() {
+            (a - 0.10).max(0.52)
         } else {
             a
         };
@@ -1824,9 +1842,10 @@ pub fn here_fill() -> Rgba {
     }
     if liquid_glass() {
         return if is_dark() {
-            // Solid-feeling elevated dark glass pill so white tab text always keeps >= 7:1 contrast.
-            let dark_base = paper_tint(2).unwrap_or_else(|| hex(dark_shade().mica_paper));
-            alpha(mix(dark_base, p().ink, 0.11), 0.86)
+            // Solid-feeling elevated dark glass pill so tab text stays comfortably above 4.5:1
+            // in both Near-Black and Dark Gray styles.
+            let dark_base = paper_tint(2).unwrap_or(p().ground);
+            alpha(mix(dark_base, p().ink, 0.11), 0.91)
         } else {
             alpha(hex(0xffffff), 0.90)
         };
@@ -1946,13 +1965,13 @@ pub fn sidebar_glass_gradient() -> Background {
     let a = glass_frame_alpha();
     let (top_left, bottom_right) = if is_dark() {
         (
-            alpha(mix(base, hex(0xffffff), 0.05), (a + 0.04).min(0.88)),
-            alpha(base, (a - 0.04).max(0.58)),
+            alpha(mix(base, hex(0xffffff), 0.05), (a + 0.04).min(0.94)),
+            alpha(base, (a - 0.02).max(0.76)),
         )
     } else {
         (
-            alpha(mix(base, hex(0xffffff), 0.25), (a + 0.06).min(0.86)),
-            alpha(mix(base, hex(0xf0f6ff), 0.18), (a - 0.04).max(0.52)),
+            alpha(mix(base, hex(0xffffff), 0.25), (a + 0.06).min(0.88)),
+            alpha(mix(base, hex(0xf0f6ff), 0.18), (a - 0.03).max(0.56)),
         )
     };
     linear_gradient(
@@ -2181,14 +2200,19 @@ pub fn dark_text() -> Rgba {
 }
 /// Secondary (>= 7:1): dates, types, sizes.
 pub fn text_muted() -> Rgba {
-    alpha(p().ink, p().a_muted)
+    let a = if liquid_glass() {
+        p().a_muted.max(if is_dark() { 0.84 } else { 0.80 })
+    } else {
+        p().a_muted
+    };
+    alpha(p().ink, a)
 }
 /// Tertiary (>= 4.5:1): column headers, captions and hints, shortcut hints, empty states' icons.
 pub fn text_subtle() -> Rgba {
-    let a = if liquid_glass() {
-        (p().a_subtle + if is_dark() { 0.12 } else { 0.08 }).min(0.76)
-    } else {
-        p().a_subtle
+    let a = match (liquid_glass(), is_dark()) {
+        (true, true) => 0.74,
+        (true, false) => (p().a_subtle + 0.08).min(0.76),
+        _ => p().a_subtle,
     };
     alpha(p().ink, a)
 }
@@ -3775,6 +3799,9 @@ mod tests {
             dark_style: DarkStyle,
             white: bool,
             frame_paper: bool,
+            collapsed: bool,
+            squeezed: bool,
+            gone: bool,
         }
         impl Drop for Restore {
             fn drop(&mut self) {
@@ -3791,6 +3818,9 @@ mod tests {
                 set_dark_style(self.dark_style);
                 set_white_paper(self.white);
                 set_frame_paper(self.frame_paper);
+                set_sidebar_collapsed(self.collapsed);
+                set_sidebar_squeezed(self.squeezed);
+                set_sidebar_gone(self.gone);
                 set_tint(None);
             }
         }
@@ -3808,6 +3838,9 @@ mod tests {
             dark_style: dark_style(),
             white: WHITE_PAPER.load(Ordering::Relaxed),
             frame_paper: FRAME_PAPER.load(Ordering::Relaxed),
+            collapsed: SIDEBAR_COLLAPSED.load(Ordering::Relaxed),
+            squeezed: SIDEBAR_SQUEEZED.load(Ordering::Relaxed),
+            gone: SIDEBAR_GONE.load(Ordering::Relaxed),
         };
 
         set_mica_available(true);
@@ -3816,62 +3849,143 @@ mod tests {
         set_liquid_glass(true);
         set_white_paper(false);
         set_frame_paper(false);
+        set_sidebar_collapsed(false);
+        set_sidebar_squeezed(false);
+        set_sidebar_gone(false);
         set_tint(None);
 
         let mid_gray = hex(0x808080);
-        for dark in [false, true] {
+        let black_bg = hex(0x000000);
+        let white_bg = hex(0xffffff);
+
+        for (dark, style) in [
+            (false, DarkStyle::Black),
+            (true, DarkStyle::Black),
+            (true, DarkStyle::Gray),
+        ] {
             set_dark(dark);
-            set_dark_style(DarkStyle::Black);
+            set_dark_style(style);
             for clarity in [
                 GlassClarity::Clear,
                 GlassClarity::Balanced,
                 GlassClarity::Bright,
             ] {
                 set_glass_clarity(clarity);
-                set_glass_sidebar_island(false);
-                let frame_c = frame();
-                let frame_bg = mix(mid_gray, Rgba { a: 1., ..frame_c }, frame_c.a);
-                let paper_c = paper();
-                let paper_bg = mix(mid_gray, Rgba { a: 1., ..paper_c }, paper_c.a);
-                let tab_c = here_fill();
-                let tab_bg = mix(mid_gray, Rgba { a: 1., ..tab_c }, tab_c.a);
+                for island in [false, true] {
+                    set_glass_sidebar_island(island);
+                    let frame_c = frame();
+                    let frame_bg = mix(mid_gray, Rgba { a: 1., ..frame_c }, frame_c.a);
+                    let paper_c = paper();
+                    let paper_direct = mix(mid_gray, Rgba { a: 1., ..paper_c }, paper_c.a);
+                    let paper_layered = mix(frame_bg, Rgba { a: 1., ..paper_c }, paper_c.a);
+                    let tab_c = here_fill();
+                    let tab_direct = mix(mid_gray, Rgba { a: 1., ..tab_c }, tab_c.a);
+                    let tab_layered = mix(frame_bg, Rgba { a: 1., ..tab_c }, tab_c.a);
 
-                for (label, bg) in [("frame", frame_bg), ("paper", paper_bg), ("tab", tab_bg)] {
-                    let main_cr = contrast(text(), bg);
-                    let muted_cr = contrast(text_muted(), bg);
-                    let subtle_cr = contrast(text_subtle(), bg);
-                    assert!(
-                        main_cr >= 4.5,
-                        "dark={dark} {clarity:?} {label} text contrast {main_cr:.2}"
-                    );
-                    assert!(
-                        muted_cr >= 4.5,
-                        "dark={dark} {clarity:?} {label} muted contrast {muted_cr:.2}"
-                    );
-                    assert!(
-                        subtle_cr >= 4.5,
-                        "dark={dark} {clarity:?} {label} subtle contrast {subtle_cr:.2}"
-                    );
+                    for (label, bg) in [
+                        ("frame", frame_bg),
+                        ("paper_direct", paper_direct),
+                        ("paper_layered", paper_layered),
+                        ("tab_direct", tab_direct),
+                        ("tab_layered", tab_layered),
+                    ] {
+                        let main_cr = contrast(text(), bg);
+                        let muted_cr = contrast(text_muted(), bg);
+                        let subtle_cr = contrast(text_subtle(), bg);
+                        assert!(
+                            main_cr >= 4.5,
+                            "dark={dark} {style:?} {clarity:?} island={island} {label} text contrast {main_cr:.2}"
+                        );
+                        assert!(
+                            muted_cr >= 4.5,
+                            "dark={dark} {style:?} {clarity:?} island={island} {label} muted contrast {muted_cr:.2}"
+                        );
+                        assert!(
+                            subtle_cr >= 4.5,
+                            "dark={dark} {style:?} {clarity:?} island={island} {label} subtle contrast {subtle_cr:.2}"
+                        );
+                    }
+                }
+
+                // Default Balanced and Bright presets must also stay >= 4.5:1 over extreme
+                // opposing wallpapers (#000000 for light, #FFFFFF for dark).
+                set_glass_sidebar_island(false);
+                if matches!(clarity, GlassClarity::Balanced | GlassClarity::Bright) {
+                    let ext = if dark { white_bg } else { black_bg };
+                    let frame_c = frame();
+                    let frame_ext = mix(ext, Rgba { a: 1., ..frame_c }, frame_c.a);
+                    let paper_c = paper();
+                    let paper_ext = mix(frame_ext, Rgba { a: 1., ..paper_c }, paper_c.a);
+                    for (label, bg) in [("frame_ext", frame_ext), ("paper_ext", paper_ext)] {
+                        let subtle_cr = contrast(text_subtle(), bg);
+                        assert!(
+                            subtle_cr >= 4.5,
+                            "dark={dark} {style:?} {clarity:?} {label} extreme subtle contrast {subtle_cr:.2}"
+                        );
+                    }
                 }
 
                 // `elev_2` must not have a non-inset hairline ring that grays out translucent glass.
                 for s in elev_2() {
                     assert!(
                         s.inset || s.spread_radius == px(0.),
-                        "dark={dark} {clarity:?}: elev_2 has outer spread ring {s:?}"
+                        "dark={dark} {style:?} {clarity:?}: elev_2 has outer spread ring {s:?}"
                     );
                 }
             }
         }
 
-        // Menus are 100% opaque by default and become mildly translucent only when opted in.
+        // Sidebar island is disabled automatically when collapsed, squeezed, hidden, or frame_is_paper.
         set_dark(false);
-        set_glass_menu_translucency(false);
-        assert!((menu_surface().a - 1.0).abs() < f32::EPSILON);
-        set_glass_menu_translucency(true);
-        assert!(menu_surface().a < 1.0);
+        set_glass_clarity(GlassClarity::Balanced);
+        set_glass_sidebar_island(true);
+        assert!(glass_sidebar_island());
+        set_sidebar_collapsed(true);
+        assert!(!glass_sidebar_island());
+        set_sidebar_collapsed(false);
+        set_sidebar_squeezed(true);
+        assert!(!glass_sidebar_island());
+        set_sidebar_squeezed(false);
+        set_sidebar_gone(true);
+        assert!(!glass_sidebar_island());
+        set_sidebar_gone(false);
+
+        // `FrameIsPaper` disables sidebar island and makes `paper_background` transparent so the
+        // root grain layer is never double-composited on top of itself.
+        set_frame_paper(true);
+        assert!(!glass_sidebar_island());
+        assert_eq!(
+            paper_background(),
+            Background::from(alpha(hex(0x000000), 0.))
+        );
+        set_frame_paper(false);
+
+        // `WhitePaper` returns exact opaque pure white with no gradient tinting.
+        set_white_paper(true);
+        assert_eq!(paper(), hex(WHITE));
+        assert_eq!(paper_background(), Background::from(hex(WHITE)));
+        set_white_paper(false);
+
+        // User background tint propagates to both Liquid Glass frame and paper.
+        let plain_frame = frame();
+        let plain_paper = paper();
+        set_tint(Some(0x3b82f6));
+        assert_ne!(frame(), plain_frame);
+        assert_ne!(paper(), plain_paper);
+        set_tint(None);
+
+        // Menus are 100% opaque by default and become mildly translucent only when opted in.
+        for dark in [false, true] {
+            set_dark(dark);
+            set_dark_style(DarkStyle::Black);
+            set_glass_menu_translucency(false);
+            assert!((menu_surface().a - 1.0).abs() < f32::EPSILON);
+            set_glass_menu_translucency(true);
+            assert!(menu_surface().a < 1.0);
+        }
 
         // Specular toggle controls inset specular layers.
+        set_dark(false);
         set_glass_specular(false);
         let plain_layers = elev_2().len();
         set_glass_specular(true);
@@ -3884,5 +3998,6 @@ mod tests {
         assert!(!glass_pills());
         assert!(!glass_sidebar_island());
         assert!(!glass_specular());
+        assert!(!glass_menu_translucency());
     }
 }

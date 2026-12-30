@@ -2633,7 +2633,7 @@ impl TextInput {
             .min_w(crate::theme::width_for_text(220.))
             .py(theme::s_4())
             .rounded(theme::r_12())
-            .bg(theme::overlay())
+            .bg(theme::menu_surface())
             .shadow(theme::elev_menu())
             .ui_font()
             .text_size(theme::fs_14())

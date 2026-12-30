@@ -1307,13 +1307,16 @@ impl Sidebar {
         let body = div()
             .flex_1()
             .min_h_0()
-            .w_full()
             .flex()
             .flex_col()
+            .when(!island, |d| d.w_full())
             .when(island, |d| {
-                d.ml(theme::paper_gap())
+                let left = theme::paper_gap();
+                let right = theme::s_2();
+                d.w(theme::sidebar_full_width() - left - right)
+                    .ml(left)
+                    .mr(right)
                     .my(theme::paper_gap())
-                    .mr(theme::s_2())
                     .rounded(theme::r_paper())
                     .bg(theme::sidebar_glass_gradient())
                     .shadow(theme::elev_sidebar_glass())

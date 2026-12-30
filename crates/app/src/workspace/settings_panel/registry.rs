@@ -683,7 +683,7 @@ pub(super) static ROWS: &[Row] = &[
         appearance::glass_sidebar_island,
     )
     .sub()
-    .when(appearance::glass_options_shown)
+    .when(appearance::glass_island_shown)
     .words(&["sidebar", "island", "floating", "glass"])
     .holds(on_off!(glass_sidebar_island)),
     Row::new(

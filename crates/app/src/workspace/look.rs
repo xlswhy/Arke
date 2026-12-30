@@ -57,16 +57,40 @@ const fn window_background_for(
     }
 }
 
+/// Resolves whether dark mode is active using the exact same priority order everywhere:
+/// `ARKE_THEME`, then saved theme setting, then desktop user theme, then window appearance.
+fn effective_dark(look: &crate::settings::Settings, appearance: WindowAppearance) -> bool {
+    let forced = std::env::var("ARKE_THEME")
+        .ok()
+        .and_then(|v| match v.as_str() {
+            "light" => Some(false),
+            "dark" => Some(true),
+            _ => None,
+        });
+    let chosen = match look.theme {
+        crate::settings::ThemeMode::Light => Some(false),
+        crate::settings::ThemeMode::Dark => Some(true),
+        crate::settings::ThemeMode::System => None,
+    };
+    // Run as another account than the desktop's, "System" is the desktop's (#1118).
+    forced
+        .or(chosen)
+        .or_else(|| crate::platform::sys::desktop_user_light_theme().map(|light| !light))
+        .unwrap_or_else(|| is_dark(appearance))
+}
+
 /// Initial window background when opening a main or Properties window so it starts on the actual
-/// configured material from frame 1 (no `MicaBackdrop -> Blurred` transition flash).
+/// configured material from frame 1 (no `MicaBackdrop -> Blurred` transition flash and no Acrylic
+/// flash on Pure Black cold start).
 pub(crate) fn initial_window_background(cx: &mut App) -> gpui::WindowBackgroundAppearance {
     if !theme::mica_available() {
         return gpui::WindowBackgroundAppearance::Opaque;
     }
-    let store = SettingsStore::global(cx);
-    let look = &store.read(cx).settings;
+    let appearance = cx.window_appearance();
+    let look = &SettingsStore::global(cx).read(cx).settings;
+    let dark = effective_dark(look, appearance);
     if look.material == crate::settings::Material::Solid
-        || (theme::is_dark() && look.dark_shade == crate::settings::DarkShade::Pure)
+        || (dark && look.dark_shade == crate::settings::DarkShade::Pure)
     {
         return gpui::WindowBackgroundAppearance::Opaque;
     }
@@ -76,25 +100,9 @@ pub(crate) fn initial_window_background(cx: &mut App) -> gpui::WindowBackgroundA
 /// Applies light/dark mode and accent. Mode priority: ARKE_THEME, then settings, then system.
 /// With Mica the window frame follows too, so Mica picks up the same color.
 pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
-    let forced = std::env::var("ARKE_THEME")
-        .ok()
-        .and_then(|v| match v.as_str() {
-            "light" => Some(false),
-            "dark" => Some(true),
-            _ => None,
-        });
     let look = SettingsStore::global(cx).read(cx).settings.clone();
     let accent = chosen_accent(look.accent);
-    let chosen = match look.theme {
-        crate::settings::ThemeMode::Light => Some(false),
-        crate::settings::ThemeMode::Dark => Some(true),
-        crate::settings::ThemeMode::System => None,
-    };
-    // Run as another account than the desktop's, "System" is the desktop's (#1118).
-    let dark = forced
-        .or(chosen)
-        .or_else(|| crate::platform::sys::desktop_user_light_theme().map(|light| !light))
-        .unwrap_or_else(|| is_dark(window.appearance()));
+    let dark = effective_dark(&look, window.appearance());
     // First: whether there is a material depends on both, and the accent and tint are worked out
     // against the dark palette.
     if dark != theme::is_dark() {
@@ -151,11 +159,25 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         gpui::WindowBackgroundAppearance::Opaque
     };
     window.set_background_appearance(target_bg);
-    // Reliable fallback: if the platform rejected the translucent backdrop and fell back to
-    // Opaque, disable translucent theme tokens so the window draws solid surfaces cleanly
-    // while keeping the user's saved preference intact.
-    if theme::mica() && window.background_appearance() == gpui::WindowBackgroundAppearance::Opaque {
-        theme::set_mica(false);
+    // Sticky session-wide fallback: if the platform rejected the requested backdrop and fell back
+    // to Opaque, disable translucent theme tokens across all open windows without overwriting the
+    // user's saved Material preference, and reset every other window cleanly to Opaque.
+    if target_bg != gpui::WindowBackgroundAppearance::Opaque
+        && window.background_appearance() == gpui::WindowBackgroundAppearance::Opaque
+    {
+        theme::set_mica_available(false);
+        window.refresh();
+        let failed = window.window_handle();
+        cx.defer(move |cx| {
+            for handle in cx.windows() {
+                if handle != failed {
+                    let _ = handle.update(cx, |_, win, _| {
+                        win.set_background_appearance(gpui::WindowBackgroundAppearance::Opaque);
+                        win.refresh();
+                    });
+                }
+            }
+        });
     }
     if theme::mica()
         && let Some(hwnd) = Explorer::owner_from(window)

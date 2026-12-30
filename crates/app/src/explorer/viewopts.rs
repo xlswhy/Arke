@@ -347,7 +347,7 @@ impl Explorer {
             .flex_col()
             .gap(theme::s_4())
             .rounded(theme::r_12())
-            .bg(theme::overlay())
+            .bg(theme::menu_surface())
             .shadow(theme::elev_3())
             .text_size(theme::fs_14())
             .text_color(theme::text())

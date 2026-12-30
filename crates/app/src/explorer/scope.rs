@@ -1516,7 +1516,7 @@ impl Explorer {
             .gap(theme::s_16())
             // No border: GPUI draws it over the children, through an open filter menu.
             .rounded(theme::r_12())
-            .bg(theme::overlay())
+            .bg(theme::menu_surface())
             .shadow(theme::elev_3())
             .ui_font()
             .occlude()

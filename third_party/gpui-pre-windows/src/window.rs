@@ -50,6 +50,8 @@ pub struct WindowsWindowState {
     pub border_offset: WindowBorderOffset,
     pub appearance: Cell<WindowAppearance>,
     pub background_appearance: Cell<WindowBackgroundAppearance>,
+    /// Tracks whether a previous backdrop cleanup failed and must be retried on the next call.
+    pub backdrop_cleanup_needed: Cell<bool>,
     /// zed#63821: whether the window is active, tracked from `WM_ACTIVATE`. Decides
     /// whether the inactive top border is shown; see
     /// [`WindowsWindowInner::update_top_border`].
@@ -225,6 +227,7 @@ impl WindowsWindowState {
             border_offset,
             appearance: Cell::new(appearance),
             background_appearance: Cell::new(WindowBackgroundAppearance::Opaque),
+            backdrop_cleanup_needed: Cell::new(false),
             // zed#63821
             active: Cell::new(false),
             scale_factor: Cell::new(scale_factor),
@@ -1226,74 +1229,106 @@ impl PlatformWindow for WindowsWindow {
     }
 
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
-        if self.state.background_appearance.get() == background_appearance
-            && background_appearance != WindowBackgroundAppearance::Opaque
-        {
+        let previous = self.state.background_appearance.get();
+        let cleanup_needed = self.state.backdrop_cleanup_needed.get();
+        if previous == background_appearance && !cleanup_needed {
             return;
         }
         let hwnd = self.0.hwnd;
 
         // Mutually-exclusive cleanup between DWM system backdrop (Win11 22H2+) and legacy
         // SetWindowCompositionAttribute accent policies so switching materials never leaves
-        // stale attributes stacked on the HWND. If applying a translucent backdrop fails,
-        // fall back cleanly to Opaque so the renderer does not clear to transparent black.
+        // stale attributes stacked on the HWND. If clearing the previous API family fails,
+        // abort the transition and fall back cleanly to Opaque while marking cleanup retry.
         const DWMSBT_NONE: u32 = 1;
-        let applied = match background_appearance {
-            WindowBackgroundAppearance::Opaque => {
-                let _ = set_window_composition_attribute(hwnd, None, 0);
-                let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
-                WindowBackgroundAppearance::Opaque
-            }
+        let is_accent = |bg| {
+            matches!(
+                bg,
+                WindowBackgroundAppearance::Transparent | WindowBackgroundAppearance::Blurred
+            )
+        };
+        let is_dwm = |bg| {
+            matches!(
+                bg,
+                WindowBackgroundAppearance::MicaBackdrop
+                    | WindowBackgroundAppearance::MicaAltBackdrop
+                    | WindowBackgroundAppearance::AcrylicBackdrop
+            )
+        };
+
+        let clear_accent =
+            (is_accent(previous) || cleanup_needed) && !is_accent(background_appearance);
+        let clear_dwm = (is_dwm(previous)
+            || (cleanup_needed && crate::util::windows_build_number() >= 22621))
+            && !is_dwm(background_appearance);
+
+        let mut cleared = true;
+        if clear_accent && !set_window_composition_attribute(hwnd, None, 0) {
+            log::warn!("Failed to clear legacy accent policy before backdrop transition");
+            cleared = false;
+        }
+        if clear_dwm && !dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE) {
+            log::warn!("Failed to clear DWM system backdrop before backdrop transition");
+            cleared = false;
+        }
+
+        if !cleared {
+            self.state
+                .background_appearance
+                .set(WindowBackgroundAppearance::Opaque);
+            self.state.backdrop_cleanup_needed.set(true);
+            return;
+        }
+
+        let (applied, retry_cleanup) = match background_appearance {
+            WindowBackgroundAppearance::Opaque => (WindowBackgroundAppearance::Opaque, false),
             WindowBackgroundAppearance::Transparent => {
-                let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
                 if set_window_composition_attribute(hwnd, None, 2) {
-                    WindowBackgroundAppearance::Transparent
+                    (WindowBackgroundAppearance::Transparent, false)
                 } else {
-                    WindowBackgroundAppearance::Opaque
+                    let clean = set_window_composition_attribute(hwnd, None, 0);
+                    (WindowBackgroundAppearance::Opaque, !clean)
                 }
             }
             WindowBackgroundAppearance::Blurred => {
-                let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
                 if set_window_composition_attribute(hwnd, Some((0, 0, 0, 0)), 4) {
-                    WindowBackgroundAppearance::Blurred
+                    (WindowBackgroundAppearance::Blurred, false)
                 } else {
-                    let _ = set_window_composition_attribute(hwnd, None, 0);
-                    WindowBackgroundAppearance::Opaque
+                    let clean = set_window_composition_attribute(hwnd, None, 0);
+                    (WindowBackgroundAppearance::Opaque, !clean)
                 }
             }
             WindowBackgroundAppearance::MicaBackdrop => {
-                let _ = set_window_composition_attribute(hwnd, None, 0);
                 // DWMSBT_MAINWINDOW => MicaBase
                 if dwm_set_window_composition_attribute(hwnd, 2) {
-                    WindowBackgroundAppearance::MicaBackdrop
+                    (WindowBackgroundAppearance::MicaBackdrop, false)
                 } else {
-                    let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
-                    WindowBackgroundAppearance::Opaque
+                    let clean = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    (WindowBackgroundAppearance::Opaque, !clean)
                 }
             }
             WindowBackgroundAppearance::MicaAltBackdrop => {
-                let _ = set_window_composition_attribute(hwnd, None, 0);
                 // DWMSBT_TABBEDWINDOW => MicaAlt
                 if dwm_set_window_composition_attribute(hwnd, 4) {
-                    WindowBackgroundAppearance::MicaAltBackdrop
+                    (WindowBackgroundAppearance::MicaAltBackdrop, false)
                 } else {
-                    let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
-                    WindowBackgroundAppearance::Opaque
+                    let clean = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    (WindowBackgroundAppearance::Opaque, !clean)
                 }
             }
             // Arke: DWMSBT_TRANSIENTWINDOW => Acrylic. Like Mica, Windows shows it opaque while
             // the window is inactive.
             WindowBackgroundAppearance::AcrylicBackdrop => {
-                let _ = set_window_composition_attribute(hwnd, None, 0);
                 if dwm_set_window_composition_attribute(hwnd, 3) {
-                    WindowBackgroundAppearance::AcrylicBackdrop
+                    (WindowBackgroundAppearance::AcrylicBackdrop, false)
                 } else {
-                    let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
-                    WindowBackgroundAppearance::Opaque
+                    let clean = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    (WindowBackgroundAppearance::Opaque, !clean)
                 }
             }
         };
         self.state.background_appearance.set(applied);
+        self.state.backdrop_cleanup_needed.set(retry_cleanup);
     }
 
     fn minimize(&self) {

@@ -140,6 +140,12 @@ pub(super) fn glass_options_shown(p: &Page<'_>) -> bool {
         )
 }
 
+/// Floating sidebar island is only meaningful when the frame is separate from the paper
+/// (`Tint::Paper` unifies frame and paper into one continuous sheet).
+pub(super) fn glass_island_shown(p: &Page<'_>) -> bool {
+    glass_options_shown(p) && p.s.tint != Tint::Paper
+}
+
 /// Clarity options for Liquid Glass.
 pub(super) fn glass_clarity_options() -> [(GlassClarity, Cow<'static, str>); 3] {
     [

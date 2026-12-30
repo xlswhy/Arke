@@ -669,8 +669,8 @@ impl Explorer {
         };
         match result {
             Err(e) => {
-                // `supports_mica`: Windows 11, build 22000 or later.
-                let error = windows10_format(&e, crate::platform::sys::supports_mica())
+                // `is_windows_11`: Windows 11, build 22000 or later.
+                let error = windows10_format(&e, crate::platform::sys::is_windows_11())
                     .unwrap_or_else(|| e.to_string());
                 self.error = Some(t!("extract.failed", name = name, error = error).into_owned());
                 // Compressed in a way Arke can't read: the app Windows has for it may (#341).

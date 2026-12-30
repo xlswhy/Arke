@@ -139,7 +139,7 @@ impl Sidebar {
                     div()
                         .absolute()
                         .inset_0()
-                        .rounded(theme::r_8())
+                        .rounded(theme::r_tab())
                         .border_1()
                         .border_color(theme::line_strong()),
                 )
@@ -172,8 +172,8 @@ impl Sidebar {
                         .left(inset)
                         .right(inset)
                         .bottom_0()
-                        .h(theme::r_8() * 2.)
-                        .rounded(theme::r_8())
+                        .h(theme::r_tab() * 2.)
+                        .rounded(theme::r_tab())
                         .border_1()
                         .border_color(theme::line_strong())
                         .bg(theme::wash()),
