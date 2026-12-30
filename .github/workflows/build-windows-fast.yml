@@ -58,11 +58,18 @@ jobs:
           cargo test --locked -p arke-app tests::source_checks -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Format check (rustfmt)
+        if: ${{ inputs.run_checks }}
+        shell: pwsh
+        run: |
+          cargo fmt --all --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Clippy check (-D warnings)
         if: ${{ inputs.run_checks }}
         shell: pwsh
         run: |
-          cargo clippy --locked -p arke-ui -p arke-app -- -D warnings
+          cargo clippy --locked -p arke-ui -p arke-app -p arke-platform --all-targets -- -D warnings
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build arke.exe (x64)
