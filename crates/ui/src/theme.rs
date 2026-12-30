@@ -2044,19 +2044,24 @@ pub fn tray() -> Rgba {
 pub fn surface() -> Rgba {
     paper_tint(0).unwrap_or_else(|| p().surface)
 }
-/// Overlays: tooltips, dialogs, transient toasts. Menus and dropdowns use [`menu_surface`] so
-/// dense path text stays 100% crisp unless the user opts into menu translucency.
-pub fn overlay() -> Rgba {
-    let base = if is_dark() {
+/// Base overlay color before any Liquid Glass translucency: dark overlays inherit background tint.
+fn overlay_base() -> Rgba {
+    if is_dark() {
         let value = OVERLAY_TINT.load(Ordering::Relaxed);
-        if value != NO_ACCENT {
-            hex(value)
-        } else {
+        if value == NO_ACCENT {
             p().overlay
+        } else {
+            hex(value)
         }
     } else {
         p().overlay
-    };
+    }
+}
+
+/// Overlays: tooltips, dialogs, transient toasts. Menus and dropdowns use [`menu_surface`] so
+/// dense path text stays 100% crisp unless the user opts into menu translucency.
+pub fn overlay() -> Rgba {
+    let base = overlay_base();
     if liquid_glass() {
         return if is_dark() {
             alpha(base, 0.96)
@@ -2071,16 +2076,7 @@ pub fn overlay() -> Rgba {
 /// Liquid Glass so underlying file names never bleed through; mildly translucent only when the
 /// user explicitly enables `glass_menu_translucency`.
 pub fn menu_surface() -> Rgba {
-    let base = if is_dark() {
-        let value = OVERLAY_TINT.load(Ordering::Relaxed);
-        if value != NO_ACCENT {
-            hex(value)
-        } else {
-            p().overlay
-        }
-    } else {
-        p().overlay
-    };
+    let base = overlay_base();
     if !liquid_glass() {
         return base;
     }
