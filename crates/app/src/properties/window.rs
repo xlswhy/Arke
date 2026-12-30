@@ -67,11 +67,7 @@ pub(crate) fn open(
             focus: true,
             app_id: crate::app_windows::window_app_id(),
             window_min_size: Some(size(px(sc(MIN_WIDTH)), px(sc(MIN_HEIGHT)))),
-            window_background: if theme::mica() {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            } else {
-                gpui::WindowBackgroundAppearance::Opaque
-            },
+            window_background: crate::workspace::initial_window_background(cx),
             ..Default::default()
         },
         move |window, cx| {

@@ -1902,7 +1902,7 @@ impl Workspace {
                         .mr(theme::paper_gap())
                         .mb(theme::paper_gap())
                         .rounded(theme::r_paper())
-                        .bg(theme::paper())
+                        .bg(theme::paper_background())
                         .shadow(theme::elev_2())
                         .overflow_hidden()
                         .child(shown),

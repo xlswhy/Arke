@@ -77,6 +77,7 @@ pub(super) fn layer(window: &mut Window, cx: &mut App) -> Option<impl IntoElemen
             .children(image.map(|image| {
                 gpui::img(image)
                     .size_full()
+                    .rounded(theme::r_paper())
                     .object_fit(gpui::ObjectFit::Cover)
             })),
     )

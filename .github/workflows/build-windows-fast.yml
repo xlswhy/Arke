@@ -11,6 +11,11 @@ on:
         options:
           - release-fast
           - release
+      run_checks:
+        description: 'Run clippy (-D warnings) and unit tests before building'
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -30,6 +35,20 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: arke-win-fast-${{ inputs.profile || 'release-fast' }}
+
+      - name: Unit tests (arke-ui & arke-app settings)
+        if: ${{ inputs.run_checks }}
+        shell: pwsh
+        run: |
+          cargo test --locked -p arke-ui -- --test-threads=1
+          cargo test --locked -p arke-app settings::tests -- --test-threads=1
+          cargo test --locked -p arke-app tests::source_checks -- --test-threads=1
+
+      - name: Clippy check (-D warnings)
+        if: ${{ inputs.run_checks }}
+        shell: pwsh
+        run: |
+          cargo clippy --locked -p arke-ui -p arke-app -- -D warnings
 
       - name: Build arke.exe (x64)
         shell: pwsh

@@ -1226,35 +1226,74 @@ impl PlatformWindow for WindowsWindow {
     }
 
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
-        self.state.background_appearance.set(background_appearance);
+        if self.state.background_appearance.get() == background_appearance
+            && background_appearance != WindowBackgroundAppearance::Opaque
+        {
+            return;
+        }
         let hwnd = self.0.hwnd;
 
-        // using Dwm APIs for Mica and MicaAlt backdrops.
-        // others follow the set_window_composition_attribute approach
-        match background_appearance {
+        // Mutually-exclusive cleanup between DWM system backdrop (Win11 22H2+) and legacy
+        // SetWindowCompositionAttribute accent policies so switching materials never leaves
+        // stale attributes stacked on the HWND. If applying a translucent backdrop fails,
+        // fall back cleanly to Opaque so the renderer does not clear to transparent black.
+        const DWMSBT_NONE: u32 = 1;
+        let applied = match background_appearance {
             WindowBackgroundAppearance::Opaque => {
-                set_window_composition_attribute(hwnd, None, 0);
+                let _ = set_window_composition_attribute(hwnd, None, 0);
+                let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                WindowBackgroundAppearance::Opaque
             }
             WindowBackgroundAppearance::Transparent => {
-                set_window_composition_attribute(hwnd, None, 2);
+                let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                if set_window_composition_attribute(hwnd, None, 2) {
+                    WindowBackgroundAppearance::Transparent
+                } else {
+                    WindowBackgroundAppearance::Opaque
+                }
             }
             WindowBackgroundAppearance::Blurred => {
-                set_window_composition_attribute(hwnd, Some((0, 0, 0, 0)), 4);
+                let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                if set_window_composition_attribute(hwnd, Some((0, 0, 0, 0)), 4) {
+                    WindowBackgroundAppearance::Blurred
+                } else {
+                    let _ = set_window_composition_attribute(hwnd, None, 0);
+                    WindowBackgroundAppearance::Opaque
+                }
             }
             WindowBackgroundAppearance::MicaBackdrop => {
+                let _ = set_window_composition_attribute(hwnd, None, 0);
                 // DWMSBT_MAINWINDOW => MicaBase
-                dwm_set_window_composition_attribute(hwnd, 2);
+                if dwm_set_window_composition_attribute(hwnd, 2) {
+                    WindowBackgroundAppearance::MicaBackdrop
+                } else {
+                    let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    WindowBackgroundAppearance::Opaque
+                }
             }
             WindowBackgroundAppearance::MicaAltBackdrop => {
+                let _ = set_window_composition_attribute(hwnd, None, 0);
                 // DWMSBT_TABBEDWINDOW => MicaAlt
-                dwm_set_window_composition_attribute(hwnd, 4);
+                if dwm_set_window_composition_attribute(hwnd, 4) {
+                    WindowBackgroundAppearance::MicaAltBackdrop
+                } else {
+                    let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    WindowBackgroundAppearance::Opaque
+                }
             }
             // Arke: DWMSBT_TRANSIENTWINDOW => Acrylic. Like Mica, Windows shows it opaque while
             // the window is inactive.
             WindowBackgroundAppearance::AcrylicBackdrop => {
-                dwm_set_window_composition_attribute(hwnd, 3);
+                let _ = set_window_composition_attribute(hwnd, None, 0);
+                if dwm_set_window_composition_attribute(hwnd, 3) {
+                    WindowBackgroundAppearance::AcrylicBackdrop
+                } else {
+                    let _ = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    WindowBackgroundAppearance::Opaque
+                }
             }
-        }
+        };
+        self.state.background_appearance.set(applied);
     }
 
     fn minimize(&self) {
@@ -2608,36 +2647,26 @@ fn retrieve_window_placement(
     Ok(placement)
 }
 
-fn dwm_set_window_composition_attribute(hwnd: HWND, backdrop_type: u32) {
-    let mut version = unsafe { std::mem::zeroed() };
-    let status = unsafe { windows::Wdk::System::SystemServices::RtlGetVersion(&mut version) };
-
-    // DWMWA_SYSTEMBACKDROP_TYPE is available only on version 22621 or later
-    // using SetWindowCompositionAttributeType as a fallback
-    if !status.is_ok() || version.dwBuildNumber < 22621 {
-        return;
+fn dwm_set_window_composition_attribute(hwnd: HWND, backdrop_type: u32) -> bool {
+    // DWMWA_SYSTEMBACKDROP_TYPE is available only on Windows 11 22H2 (build 22621) or later.
+    if crate::util::windows_build_number() < 22621 {
+        return false;
     }
 
     unsafe {
-        let result = DwmSetWindowAttribute(
+        DwmSetWindowAttribute(
             hwnd,
             DWMWA_SYSTEMBACKDROP_TYPE,
             &backdrop_type as *const _ as *const _,
             std::mem::size_of_val(&backdrop_type) as u32,
-        );
-
-        if !result.is_ok() {
-            return;
-        }
+        )
+        .is_ok()
     }
 }
 
-fn set_window_composition_attribute(hwnd: HWND, color: Option<Color>, state: u32) {
-    let mut version = unsafe { std::mem::zeroed() };
-    let status = unsafe { windows::Wdk::System::SystemServices::RtlGetVersion(&mut version) };
-
-    if !status.is_ok() || version.dwBuildNumber < 17763 {
-        return;
+fn set_window_composition_attribute(hwnd: HWND, color: Option<Color>, state: u32) -> bool {
+    if crate::util::windows_build_number() < 17763 {
+        return false;
     }
 
     unsafe {
@@ -2651,7 +2680,7 @@ fn set_window_composition_attribute(hwnd: HWND, color: Option<Color>, state: u32
             let func_name = PCSTR::from_raw(c"SetWindowCompositionAttribute".as_ptr() as *const u8);
             let Some(raw_set_window_composition_attribute) = GetProcAddress(user32, func_name)
             else {
-                return;
+                return false;
             };
             let set_window_composition_attribute: SetWindowCompositionAttributeType =
                 std::mem::transmute(raw_set_window_composition_attribute);
@@ -2674,9 +2703,10 @@ fn set_window_composition_attribute(hwnd: HWND, color: Option<Color>, state: u32
                 pv_data: &accent as *const _ as *mut _,
                 cb_data: std::mem::size_of::<AccentPolicy>(),
             };
-            let _ = set_window_composition_attribute(hwnd, &mut data as *mut _ as _);
+            return set_window_composition_attribute(hwnd, &mut data as *mut _ as _).as_bool();
         }
     }
+    false
 }
 
 // When the platform title bar is hidden, Windows may think that our application is meant to appear 'fullscreen'

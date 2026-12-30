@@ -648,21 +648,74 @@ pub(super) static ROWS: &[Row] = &[
         appearance::material,
     )
     .when(appearance::material_shown)
-    .words(&["mica", "acrylic", "liquid", "glass", "blur", "material", "transparency"])
+    .words(&[
+        "mica",
+        "acrylic",
+        "liquid",
+        "glass",
+        "blur",
+        "material",
+        "transparency",
+        "material.liquid_glass",
+        "material.liquid_glass_blur",
+    ])
     .holds(plain!(material, |s| label_of(
         &appearance::material_options(),
         &s.material
     ))),
     Row::new(
-        (P::Appearance, G::Colors, 45),
+        (P::Appearance, G::Colors, 41),
+        "glass-clarity",
+        "settings.glass_clarity",
+        appearance::glass_clarity,
+    )
+    .sub()
+    .when(appearance::glass_options_shown)
+    .words(&["clarity", "opacity", "milkiness", "bright", "clear", "glass"])
+    .holds(plain!(glass_clarity, |s| label_of(
+        &appearance::glass_clarity_options(),
+        &s.glass_clarity
+    ))),
+    Row::new(
+        (P::Appearance, G::Colors, 42),
+        "glass-sidebar-island",
+        "settings.glass_sidebar_island",
+        appearance::glass_sidebar_island,
+    )
+    .sub()
+    .when(appearance::glass_options_shown)
+    .words(&["sidebar", "island", "floating", "glass"])
+    .holds(on_off!(glass_sidebar_island)),
+    Row::new(
+        (P::Appearance, G::Colors, 43),
         "glass-pills",
         "settings.glass_pills",
         appearance::glass_pills,
     )
     .sub()
-    .when(appearance::glass_pills_shown)
+    .when(appearance::glass_options_shown)
     .words(&["pill", "capsule", "liquid", "glass", "rounded"])
     .holds(on_off!(glass_pills)),
+    Row::new(
+        (P::Appearance, G::Colors, 44),
+        "glass-specular",
+        "settings.glass_specular",
+        appearance::glass_specular,
+    )
+    .sub()
+    .when(appearance::glass_options_shown)
+    .words(&["specular", "highlight", "sheen", "rim", "glass"])
+    .holds(on_off!(glass_specular)),
+    Row::new(
+        (P::Appearance, G::Colors, 45),
+        "glass-menu-translucency",
+        "settings.glass_menu_translucency",
+        appearance::glass_menu_translucency,
+    )
+    .sub()
+    .when(appearance::glass_options_shown)
+    .words(&["menu", "dropdown", "translucent", "opaque", "glass"])
+    .holds(on_off!(glass_menu_translucency)),
     Row::new(
         (P::Appearance, G::Colors, 50),
         "tint",

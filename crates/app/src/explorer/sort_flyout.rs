@@ -188,7 +188,11 @@ pub(crate) fn sort_control<V: 'static>(
         .gap(theme::s_2())
         .h(theme::h_ctl_sm())
         .px(theme::s_6())
-        .rounded(theme::r_8())
+        .rounded(if theme::glass_pills() {
+            theme::R_FULL
+        } else {
+            theme::r_8()
+        })
         .cursor_pointer()
         .when(open, |d| d.bg(theme::wash_strong()))
         .when(!open, |d| d.hover(|s| s.bg(theme::wash())))

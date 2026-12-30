@@ -3580,6 +3580,12 @@ impl Window {
             .set_background_appearance(background_appearance);
     }
 
+    /// Returns the background appearance currently active on the platform window (after any
+    /// platform fallback).
+    pub fn background_appearance(&self) -> WindowBackgroundAppearance {
+        self.platform_window.background_appearance()
+    }
+
     /// Mark the window as dirty at the platform level.
     pub fn set_window_edited(&mut self, edited: bool) {
         self.platform_window.set_edited(edited);

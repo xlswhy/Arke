@@ -333,7 +333,16 @@ impl Properties {
                 window.focus(&this.focus, cx);
             }),
         ];
-        // Whether the folder is a favorite (its action's label), and the size units.
+        // Whether the folder is a favorite (its action's label), size units, and live theme/material changes.
+        let settings_store = crate::settings::SettingsStore::global(cx);
+        subscriptions.push(cx.observe_in(
+            &settings_store,
+            window,
+            |_, _, window, cx| {
+                crate::workspace::apply_theme(window, cx);
+                window.refresh();
+            },
+        ));
         subscriptions.extend(crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx));
         let this = Self {
             services,

@@ -32,6 +32,46 @@ pub(super) const fn dark_style(shade: crate::settings::DarkShade) -> theme::Dark
     }
 }
 
+/// The theme's Liquid Glass clarity preset for the setting.
+pub(super) const fn glass_clarity(clarity: crate::settings::GlassClarity) -> theme::GlassClarity {
+    use crate::settings::GlassClarity;
+    match clarity {
+        GlassClarity::Clear => theme::GlassClarity::Clear,
+        GlassClarity::Balanced => theme::GlassClarity::Balanced,
+        GlassClarity::Bright => theme::GlassClarity::Bright,
+    }
+}
+
+/// Maps a configured `Material` to the platform `WindowBackgroundAppearance`.
+const fn window_background_for(
+    material: crate::settings::Material,
+) -> gpui::WindowBackgroundAppearance {
+    match material {
+        crate::settings::Material::MicaAlt => gpui::WindowBackgroundAppearance::MicaAltBackdrop,
+        crate::settings::Material::Acrylic | crate::settings::Material::LiquidGlass => {
+            gpui::WindowBackgroundAppearance::AcrylicBackdrop
+        }
+        crate::settings::Material::LiquidGlassBlur => gpui::WindowBackgroundAppearance::Blurred,
+        crate::settings::Material::Mica => gpui::WindowBackgroundAppearance::MicaBackdrop,
+        crate::settings::Material::Solid => gpui::WindowBackgroundAppearance::Opaque,
+    }
+}
+
+/// Initial window background when opening a main or Properties window so it starts on the actual
+/// configured material from frame 1 (no `MicaBackdrop -> Blurred` transition flash).
+pub(crate) fn initial_window_background(cx: &App) -> gpui::WindowBackgroundAppearance {
+    if !theme::mica_available() {
+        return gpui::WindowBackgroundAppearance::Opaque;
+    }
+    let look = &SettingsStore::global(cx).read(cx).settings;
+    if look.material == crate::settings::Material::Solid
+        || (theme::is_dark() && look.dark_shade == crate::settings::DarkShade::Pure)
+    {
+        return gpui::WindowBackgroundAppearance::Opaque;
+    }
+    window_background_for(look.material)
+}
+
 /// Applies light/dark mode and accent. Mode priority: ARKE_THEME, then settings, then system.
 /// With Mica the window frame follows too, so Mica picks up the same color.
 pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
@@ -88,30 +128,34 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
             f32::from(look.background_opacity.clamp(5, 100)) / 100.,
         )
     }));
-    // Material follows the setting; machines without Mica always get solid (Acrylic included).
-    theme::set_mica(look.material != crate::settings::Material::Solid);
-    theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
+    // Material follows the setting; machines without Mica/DWM backdrop always get solid.
+    let wants_backdrop = look.material != crate::settings::Material::Solid;
+    theme::set_mica(wants_backdrop);
+    theme::set_acrylic(matches!(
+        look.material,
+        crate::settings::Material::Acrylic | crate::settings::Material::LiquidGlass
+    ));
     theme::set_liquid_glass(matches!(
         look.material,
         crate::settings::Material::LiquidGlass | crate::settings::Material::LiquidGlassBlur
     ));
+    theme::set_glass_clarity(glass_clarity(look.glass_clarity));
+    theme::set_glass_sidebar_island(look.glass_sidebar_island);
     theme::set_glass_pills(look.glass_pills);
-    window.set_background_appearance(if theme::mica() {
-        match look.material {
-            crate::settings::Material::MicaAlt => gpui::WindowBackgroundAppearance::MicaAltBackdrop,
-            crate::settings::Material::Acrylic | crate::settings::Material::LiquidGlass => {
-                gpui::WindowBackgroundAppearance::AcrylicBackdrop
-            }
-            crate::settings::Material::LiquidGlassBlur => {
-                gpui::WindowBackgroundAppearance::Blurred
-            }
-            crate::settings::Material::Mica | crate::settings::Material::Solid => {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            }
-        }
+    theme::set_glass_specular(look.glass_specular);
+    theme::set_glass_menu_translucency(look.glass_menu_translucency);
+    let target_bg = if theme::mica() {
+        window_background_for(look.material)
     } else {
         gpui::WindowBackgroundAppearance::Opaque
-    });
+    };
+    window.set_background_appearance(target_bg);
+    // Reliable fallback: if the platform rejected the translucent backdrop and fell back to
+    // Opaque, disable translucent theme tokens so the window draws solid surfaces cleanly
+    // while keeping the user's saved preference intact.
+    if theme::mica() && window.background_appearance() == gpui::WindowBackgroundAppearance::Opaque {
+        theme::set_mica(false);
+    }
     if theme::mica()
         && let Some(hwnd) = Explorer::owner_from(window)
     {

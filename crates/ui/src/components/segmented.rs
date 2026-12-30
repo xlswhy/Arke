@@ -33,13 +33,23 @@ impl Segmented {
         let Self { children, refine } = self;
         let pills = theme::glass_pills();
         let radius = if pills { theme::R_FULL } else { theme::r_8() };
+        // Use an inset shadow ring rather than `border_1()` so the track keeps its exact predicted
+        // layout width (zero width drift in toolbar calculations).
         let mut el = div()
             .flex()
             .gap(theme::s_2())
             .p(theme::s_2())
             .rounded(radius)
             .bg(theme::segment_track())
-            .when(pills, |d| d.border_1().border_color(theme::here_line()))
+            .when(pills, |d| {
+                d.shadow(vec![gpui::BoxShadow {
+                    color: theme::here_line().into(),
+                    offset: gpui::point(gpui::px(0.), gpui::px(0.)),
+                    blur_radius: gpui::px(0.),
+                    spread_radius: gpui::px(1.),
+                    inset: true,
+                }])
+            })
             .children(children);
         el.style().refine(&refine);
         el

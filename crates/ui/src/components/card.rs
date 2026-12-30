@@ -166,7 +166,7 @@ impl RenderOnce for Card {
             div()
                 .flex()
                 .flex_col()
-                .rounded(theme::r_pill())
+                .rounded(theme::r_glass_card())
                 .bg(theme::card())
                 .when(!glass, |d| d.border_1().border_color(theme::line()))
                 .when(glass, |d| d.shadow(theme::elev_1()))

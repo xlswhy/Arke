@@ -228,10 +228,12 @@ pub(in crate::workspace) fn group_with(
             div()
                 .flex()
                 .flex_col()
-                .rounded(theme::r_8())
+                .rounded(theme::r_glass_card())
                 .bg(theme::card())
-                .border_1()
-                .border_color(theme::line())
+                .when(!theme::liquid_glass(), |d| {
+                    d.border_1().border_color(theme::line())
+                })
+                .when(theme::liquid_glass(), |d| d.shadow(theme::elev_1()))
                 .overflow_hidden()
                 .children(rows),
         )

@@ -593,13 +593,9 @@ fn open_workspace_window(
             app_id: window_app_id(),
             display_id: start.display,
             window_min_size: Some(crate::window_place::min_window_size(start.display, cx)),
-            // Windows 11: Mica shows through the frame (sidebar, top bar); the list is a layer on
-            // top.
-            window_background: if theme::mica() {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            } else {
-                gpui::WindowBackgroundAppearance::Opaque
-            },
+            // Windows 11: match the configured material from the very first frame so Liquid Glass
+            // (Always Blur) does not flash MicaBackdrop before switching to Blurred.
+            window_background: crate::workspace::initial_window_background(cx),
             ..Default::default()
         },
         move |window, cx| {

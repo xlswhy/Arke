@@ -591,7 +591,8 @@ pub fn os_string_from_wide(units: &[u16]) -> std::ffi::OsString {
     std::ffi::OsString::from_wide(units)
 }
 
-/// Windows 11 (build 22000+), which Mica needs. RtlGetVersion ignores the compatibility manifest.
+/// Windows 11 22H2 (build 22621+), which `DWMWA_SYSTEMBACKDROP_TYPE` (Mica/Mica Alt/Acrylic)
+/// requires. RtlGetVersion ignores the compatibility manifest.
 pub fn supports_mica() -> bool {
     use windows::Wdk::System::SystemServices::RtlGetVersion;
     use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
@@ -601,7 +602,7 @@ pub fn supports_mica() -> bool {
     };
     // SAFETY: info has its size set and is a valid out pointer.
     let status = unsafe { RtlGetVersion(&raw mut info) };
-    status.is_ok() && info.dwMajorVersion >= 10 && info.dwBuildNumber >= 22000
+    status.is_ok() && info.dwMajorVersion >= 10 && info.dwBuildNumber >= 22621
 }
 
 /// UI language: `ARKE_LANG` wins, otherwise Windows' display language, as one of the languages of

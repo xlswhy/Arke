@@ -139,10 +139,12 @@ fn card(icon: Icon, title: String, rows: Vec<CardRow>) -> (AnyElement, f32) {
             div()
                 .flex()
                 .flex_col()
-                .rounded(theme::r_8())
+                .rounded(theme::r_glass_card())
                 .bg(theme::card())
-                .border_1()
-                .border_color(theme::line())
+                .when(!theme::liquid_glass(), |d| {
+                    d.border_1().border_color(theme::line())
+                })
+                .when(theme::liquid_glass(), |d| d.shadow(theme::elev_1()))
                 .overflow_hidden()
                 .children(rows.into_iter().enumerate().map(|(ix, row)| {
                     div()

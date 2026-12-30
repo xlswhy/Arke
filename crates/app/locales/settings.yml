@@ -564,23 +564,23 @@ material.acrylic:
   sk: Acrylic
   cs: Acrylic
 material.liquid_glass:
-  en: Liquid Glass (Smooth)
-  zh-TW: 液態玻璃（絲滑）
-  zh-CN: 液态玻璃（丝滑）
-  de: Liquid Glass (Flüssig)
-  es: Liquid Glass (Suave)
-  pt-BR: Liquid Glass (Suave)
-  ja: リキッドグラス（滑らか）
-  ru: "Liquid Glass (Плавный)"
-  fr: "Liquid Glass (Fluide)"
-  ko: "리퀴드 글래스 (부드러움)"
-  th: "Liquid Glass (Smooth)"
-  vi: Liquid Glass (Smooth)
-  it: Liquid Glass (Fluido)
-  pl: Liquid Glass (Płynny)
-  uk: Liquid Glass (Плавний)
-  sk: Liquid Glass (Plynulý)
-  cs: Liquid Glass (Plynulý)
+  en: Liquid Glass (System Acrylic)
+  zh-TW: 液態玻璃（系統壓克力）
+  zh-CN: 液态玻璃（系统亚克力）
+  de: Liquid Glass (System-Acryl)
+  es: Liquid Glass (Acrílico del sistema)
+  pt-BR: Liquid Glass (Acrílico do sistema)
+  ja: リキッドグラス（システムアクリル）
+  ru: "Liquid Glass (Системный акрил)"
+  fr: "Liquid Glass (Acrylique système)"
+  ko: "리퀴드 글래스 (시스템 아크릴)"
+  th: "ลิควิดกลาส (อะคริลิกระบบ)"
+  vi: "Kính lỏng (Acrylic hệ thống)"
+  it: Liquid Glass (Acrilico di sistema)
+  pl: Liquid Glass (Akryl systemowy)
+  uk: Liquid Glass (Системний акрил)
+  sk: Liquid Glass (Systémový akryl)
+  cs: Liquid Glass (Systémový akryl)
 material.liquid_glass_blur:
   en: Liquid Glass (Always Blur)
   zh-TW: 液態玻璃（始終模糊）
@@ -592,13 +592,139 @@ material.liquid_glass_blur:
   ru: "Liquid Glass (Всегда размытие)"
   fr: "Liquid Glass (Flou permanent)"
   ko: "리퀴드 글래스 (항상 흐림)"
-  th: "Liquid Glass (Always Blur)"
-  vi: Liquid Glass (Always Blur)
+  th: "ลิควิดกลาส (เบลอตลอดเวลา)"
+  vi: "Kính lỏng (Luôn làm mờ)"
   it: Liquid Glass (Sfocatura costante)
   pl: Liquid Glass (Zawsze rozmyty)
   uk: Liquid Glass (Завжди розмиття)
   sk: Liquid Glass (Vždy rozmazané)
   cs: Liquid Glass (Vždy rozmazané)
+glass_clarity.clear:
+  en: Clear
+  zh-TW: 清透
+  zh-CN: 清透
+  de: Klar
+  es: Claro
+  pt-BR: Claro
+  ja: クリア
+  ru: "Прозрачный"
+  fr: "Clair"
+  ko: "선명함"
+  th: "โปร่งใส"
+  vi: "Trong suốt"
+  it: Chiaro
+  pl: Przejrzysty
+  uk: Прозорий
+  sk: Číry
+  cs: Čirý
+glass_clarity.balanced:
+  en: Balanced
+  zh-TW: 均衡
+  zh-CN: 均衡
+  de: Ausgewogen
+  es: Equilibrado
+  pt-BR: Equilibrado
+  ja: バランス
+  ru: "Сбалансированный"
+  fr: "Équilibré"
+  ko: "균형"
+  th: "สมดุล"
+  vi: "Cân bằng"
+  it: Bilanciato
+  pl: Zrównoważony
+  uk: Збалансований
+  sk: Vyvážený
+  cs: Vyvážený
+glass_clarity.bright:
+  en: Bright
+  zh-TW: 明亮
+  zh-CN: 明亮
+  de: Hell
+  es: Brillante
+  pt-BR: Brilhante
+  ja: ブライト
+  ru: "Яркий"
+  fr: "Lumineux"
+  ko: "밝게"
+  th: "สว่าง"
+  vi: "Sáng rõ"
+  it: Luminoso
+  pl: Jasny
+  uk: Яскравий
+  sk: Jasný
+  cs: Jasný
+settings.glass_clarity:
+  en: Glass clarity
+  zh-TW: 玻璃通透度
+  zh-CN: 玻璃通透度
+  de: Glas-Klarheit
+  es: Claridad del vidrio
+  pt-BR: Clareza do vidro
+  ja: ガラスの透明度
+  ru: "Прозрачность стекла"
+  fr: "Clarté du verre"
+  ko: "유리 투명도"
+  th: "ความโปร่งใสของกระจก"
+  vi: "Độ trong của kính"
+  it: Chiarezza del vetro
+  pl: Przejrzystość szkła
+  uk: Прозорість скла
+  sk: Čírosť skla
+  cs: Čirost skla
+settings.glass_clarity_desc:
+  en: Choose Clear for more wallpaper bleed, or Bright to stay crisp on warm or dark wallpapers.
+  zh-TW: 「清透」透出更多桌布色彩，「明亮」在深暖色桌布下依然潔白不發灰。
+  zh-CN: 「清透」透出更多壁纸色彩，「明亮」在深暖色壁纸下依然洁白不发灰。
+  de: Klar zeigt mehr Hintergrundfarbe, Hell bleibt auf dunklen oder warmen Hintergründen strahlend.
+  es: Claro deja pasar más fondo; Brillante mantiene claridad sobre fondos oscuros o cálidos.
+  pt-BR: Claro mostra mais o fundo; Brilhante evita acinzentamento em papéis de parede escuros ou quentes.
+  ja: クリアは壁紙をより透過し、ブライトは暗めや暖色の壁紙でも白く鮮明に保ちます。
+  ru: "Прозрачный сильнее пропускает обои, а Яркий не сереет на тёмных или тёплых обоях."
+  fr: "Clair laisse davantage voir le fond ; Lumineux évite l’aspect gris sur les fonds sombres ou chauds."
+  ko: "선명함은 배경을 더 비추고, 밝게는 어둡거나 따뜻한 배경에서도 탁해지지 않습니다."
+  th: "เลือกโปร่งใสเพื่อเห็นสีพื้นหลังมากขึ้น หรือสว่างเพื่อความคมชัดบนพื้นหลังโทนเข้ม"
+  vi: "Chọn Trong suốt để thấy nhiều nền hơn, hoặc Sáng rõ để tránh xám trên nền tối hoặc ấm."
+  it: Chiaro mostra più sfondo; Luminoso resta nitido su sfondi scuri o caldi.
+  pl: Przejrzysty mocniej pokazuje tapetę, a Jasny zapobiega szarzeniu na ciemnych lub ciepłych tłach.
+  uk: Прозорий більше пропускає шпалери, а Яскравий не сіріє на темних чи теплих фонах.
+  sk: Číry prepúšťa viac pozadia, Jasný zabraňuje šednutiu na tmavých alebo teplých tapetách.
+  cs: Čirý propouští více pozadí, Jasný brání šednutí na tmavých nebo teplých tapetách.
+settings.glass_sidebar_island:
+  en: Floating glass sidebar
+  zh-TW: 獨立懸浮側邊欄
+  zh-CN: 独立悬浮侧边栏
+  de: Schwebende Glas-Seitenleiste
+  es: Barra lateral de vidrio flotante
+  pt-BR: Barra lateral de vidro flutuante
+  ja: フローティングガラスサイドバー
+  ru: "Плавающая стеклянная боковая панель"
+  fr: "Barre latérale en verre flottante"
+  ko: "플로팅 유리 사이드바"
+  th: "แถบด้านข้างกระจกลอยตัว"
+  vi: "Thanh bên kính nổi"
+  it: Barra laterale in vetro flottante
+  pl: Pływający szklany pasek boczny
+  uk: Плаваюча скляна бічна панель
+  sk: Plávajúci sklenený bočný panel
+  cs: Plovoucí skleněný postranní panel
+settings.glass_sidebar_island_desc:
+  en: Detach the sidebar into a rounded glass island; turn off for a single seamless glass window.
+  zh-TW: 開啟後側邊欄呈現獨立圓角玻璃島；關閉則與檔案區融為一體化通透玻璃。
+  zh-CN: 开启后侧边栏呈现独立圆角玻璃岛；关闭则与文件区融为一体化通透玻璃。
+  de: Löst die Seitenleiste als abgerundete Glasinsel heraus; aus für ein nahtloses Gesamtfenster.
+  es: Separa la barra lateral en una isla de vidrio redondeada; desactívala para un aspecto continuo.
+  pt-BR: Destaca a barra lateral como uma ilha de vidro arredondada; desative para um visual contínuo.
+  ja: サイドバーを独立した角丸ガラス島にします。オフで一体感のある表示になります。
+  ru: "Выделяет боковую панель в отдельный стеклянный остров; выключите для цельного окна."
+  fr: "Détache la barre latérale en îlot de verre arrondi ; désactivez pour une fenêtre continue."
+  ko: "사이드바를 독립된 둥근 유리 섬으로 띄웁니다. 끄면 창 전체가 자연스럽게 이어집니다."
+  th: "แยกแถบด้านข้างเป็นเกาะกระจกขอบมน หรือปิดเพื่อให้เชื่อมต่อกลมกลืนทั้งหน้าต่าง"
+  vi: "Tách thanh bên thành đảo kính bo tròn; tắt để cửa sổ kính liền mạch thống nhất."
+  it: Separa la barra laterale in un'isola di vetro arrotondata; disattiva per una finestra continua.
+  pl: Wydziela pasek boczny jako zaokrągloną szklaną wyspę; wyłącz dla spójnego okna.
+  uk: Відокремлює бічну панель у закруглений скляний острів; вимкніть для суцільного вікна.
+  sk: Oddelí bočný panel ako zaoblený sklenený ostrov; vypnite pre plynulé zjednotené okno.
+  cs: Oddělí postranní panel jako zaoblený skleněný ostrov; vypněte pro plynulé sjednocené okno.
 settings.glass_pills:
   en: Floating capsule controls
   zh-TW: 膠囊懸浮控制項
@@ -610,8 +736,8 @@ settings.glass_pills:
   ru: "Плавающие капсульные элементы"
   fr: "Contrôles flottants en pilule"
   ko: "플로팅 캡슐 컨트롤"
-  th: "Floating capsule controls"
-  vi: Floating capsule controls
+  th: "ปุ่มควบคุมทรงแคปซูลลอยตัว"
+  vi: "Điều khiển dạng viên nang nổi"
   it: Controlli a capsula fluttuanti
   pl: Pływające kontrolki kapsułkowe
   uk: Плаваючі капсульні елементи
@@ -628,13 +754,85 @@ settings.glass_pills_desc:
   ru: "Оформлять адресную строку, поиск, переключатели, кнопки и активные вкладки как стеклянные капсулы."
   fr: "Afficher la barre d’adresse, la recherche, les contrôles segmentés, les boutons et les onglets actifs en pilules de verre."
   ko: "주소 표시줄, 검색 상자, 세그먼트 컨트롤, 도구 모음 버튼 및 활성 탭을 유리 캡슐 모양으로 표시합니다."
-  th: "Style the address bar, search box, segmented controls, toolbar buttons and active tabs as rounded glass capsules."
-  vi: Style the address bar, search box, segmented controls, toolbar buttons and active tabs as rounded glass capsules.
+  th: "แสดงแถบที่อยู่ ช่องค้นหา ปุ่มแบ่งส่วน ปุ่มแถบเครื่องมือ และแท็บที่ใช้งานเป็นแคปซูลกระจกโค้งมน"
+  vi: "Hiển thị thanh địa chỉ, ô tìm kiếm, nút phân đoạn, nút thanh công cụ và thẻ đang mở dạng viên nang kính."
   it: Mostra barra degli indirizzi, ricerca, controlli segmentati, pulsanti e schede attive come capsule di vetro.
   pl: Wyświetlaj pasek adresu, wyszukiwanie, przyciski i aktywne karty jako zaokrąglone szklane kapsułki.
   uk: Відображати адресний рядок, пошук, перемикачі, кнопки та активні вкладки як скляні капсули.
   sk: Zobraziť panel s adresou, vyhľadávanie, prepínače, tlačidlá a aktívne karty ako sklenené kapsuly.
   cs: Zobrazit adresní řádek, vyhledávání, přepínače, tlačítka a aktivní karty jako skleněné kapsle.
+settings.glass_specular:
+  en: Specular glass highlights
+  zh-TW: 玻璃鏡面高光
+  zh-CN: 玻璃镜面高光
+  de: Spiegelnde Glas-Highlights
+  es: Reflejos especulares de vidrio
+  pt-BR: Brilho especular de vidro
+  ja: ガラスの鏡面ハイライト
+  ru: "Зеркальные блики стекла"
+  fr: "Reflets spéculaires du verre"
+  ko: "유리 경면 하이라이트"
+  th: "แสงสะท้อนขอบกระจก"
+  vi: "Ánh sáng phản chiếu viền kính"
+  it: Riflessi speculari del vetro
+  pl: Lustrzane refleksy szkła
+  uk: Дзеркальні відблиски скла
+  sk: Zrkadlové odlesky skla
+  cs: Zrcadlové odlesky skla
+settings.glass_specular_desc:
+  en: Add crisp inner rim highlights and a soft top sheen to glass sheets and floating controls.
+  zh-TW: 為玻璃面板與懸浮控制項加上細緻內高光邊與頂部柔光反射。
+  zh-CN: 为玻璃面板与悬浮控件加上细致内高光边与顶部柔光反射。
+  de: Fügt Glasflächen und schwebenden Elementen feine Innenkanten-Highlights und sanften Glanz hinzu.
+  es: Añade un borde luminoso interior y un brillo superior suave a las superficies de vidrio.
+  pt-BR: Adiciona borda luminosa interna e brilho superior suave às superfícies de vidro.
+  ja: ガラス面とフローティング要素に繊細な内縁ハイライトと上部の柔らかな光沢を加えます。
+  ru: "Добавляет тонкую светлую окантовку и мягкий верхний блик на стеклянные поверхности."
+  fr: "Ajoute un fin filet lumineux intérieur et un reflet supérieur doux sur les surfaces en verre."
+  ko: "유리 패널과 플로팅 컨트롤에 섬세한 내부 테두리 하이라이트와 부드러운 상단 광택을 더합니다."
+  th: "เพิ่มขอบแสงสะท้อนด้านในและเงาแวววาวด้านบนให้พื้นผิวกระจกและปุ่มลอยตัว"
+  vi: "Thêm viền sáng tinh tế bên trong và ánh phản chiếu dịu ở cạnh trên cho bề mặt kính."
+  it: Aggiunge un sottile bordo luminoso interno e un morbido riflesso superiore alle superfici in vetro.
+  pl: Dodaje subtelne wewnętrzne rozjaśnienie krawędzi i delikatny górny połysk na powierzchniach szkła.
+  uk: Додає тонке внутрішнє підсвічування країв і м’який верхній відблиск скляним поверхням.
+  sk: Pridá jemné vnútorné zvýraznenie okrajov a mäkký horný lesk skleneným plochám.
+  cs: Přidá jemné vnitřní zvýraznění okrajů a měkký horní lesk skleněným plochám.
+settings.glass_menu_translucency:
+  en: Translucent menus & dropdowns
+  zh-TW: 選單與下拉微透明
+  zh-CN: 菜单与下拉微透明
+  de: Durchscheinende Menüs & Dropdowns
+  es: Menús y desplegables translúcidos
+  pt-BR: Menus e suspensos translúcidos
+  ja: メニューとドロップダウンの微透過
+  ru: "Полупрозрачные меню и списки"
+  fr: "Menus et listes déroulantes translucides"
+  ko: "메뉴 및 드롭다운 미세 투명"
+  th: "เมนูและรายการแบบโปร่งแสงเล็กน้อย"
+  vi: "Menu và danh sách thả xuống hơi trong suốt"
+  it: Menu e menu a tendina traslucidi
+  pl: Półprzezroczyste menu i listy
+  uk: Напівпрозорі меню та списки
+  sk: Polopriehľadné menu a zoznamy
+  cs: Poloprůhledné nabídky a seznamy
+settings.glass_menu_translucency_desc:
+  en: Keep off (default) for 100% opaque menus so file text underneath never bleeds through.
+  zh-TW: 預設關閉以保持完全不透明、徹底防止底層文字串行；開啟後選單呈現輕微半透明。
+  zh-CN: 默认关闭以保持完全不透明、彻底防止底层文字串行；开启后菜单呈现轻微半透明。
+  de: Standardmäßig aus für 100 % blickdichte Menüs ohne Durchscheinen von Text.
+  es: Desactivado por defecto para menús 100 % opacos sin que se transparente el texto inferior.
+  pt-BR: Desativado por padrão para menus 100% opacos sem vazar texto do fundo.
+  ja: 既定はオフで完全不透明にし、背後の文字の透けを防ぎます。
+  ru: "По умолчанию выключено для полностью непрозрачных меню без просвечивания текста снизу."
+  fr: "Désactivé par défaut pour des menus 100 % opaques empêchant le texte dessous de transparaître."
+  ko: "기본값은 꺼짐으로 완전 불투명하여 아래 텍스트가 비치지 않습니다."
+  th: "ปิดเป็นค่าเริ่มต้นเพื่อให้เมนูทึบแสง 100% ป้องกันตัวอักษรด้านหลังทะลุซ้อน"
+  vi: "Mặc định tắt để menu đục 100%, tránh chữ phía dưới bị nhìn xuyên qua."
+  it: Disattivato per impostazione predefinita per menu 100% opachi senza testo sottostante visibile.
+  pl: Domyślnie wyłączone dla w 100% nieprzezroczystych menu bez przebijania tekstu pod spodem.
+  uk: Типово вимкнено для 100% непрозорих меню, щоб текст під ними не просвічував.
+  sk: Predvolene vypnuté pre 100 % nepriehľadné menu bez presvitania textu pod ním.
+  cs: Výchozí vypnuto pro 100% neprůhledné nabídky bez prosvítání textu pod nimi.
 material.solid:
   en: Solid
   zh-TW: 實色

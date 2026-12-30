@@ -27,7 +27,8 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
 use crate::settings::{
-    Accent, DarkShade, Density, FileIcons, Material, Settings, SettingsStore, ThemeMode, Tint,
+    Accent, DarkShade, Density, FileIcons, GlassClarity, Material, Settings, SettingsStore,
+    ThemeMode, Tint,
 };
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -128,10 +129,50 @@ pub(super) fn material_options() -> [(Material, Cow<'static, str>); 6] {
     ]
 }
 
-/// Whether the floating glass pills toggle is shown: when a Liquid Glass material is selected.
-pub(super) fn glass_pills_shown(p: &Page<'_>) -> bool {
+/// Whether Liquid Glass sub-options are shown: when a Liquid Glass material is selected and
+/// translucent backdrop is actually active (hidden under Pure Black where materials are disabled).
+pub(super) fn glass_options_shown(p: &Page<'_>) -> bool {
     theme::mica_available()
-        && matches!(p.s.material, Material::LiquidGlass | Material::LiquidGlassBlur)
+        && !theme::pure_black()
+        && matches!(
+            p.s.material,
+            Material::LiquidGlass | Material::LiquidGlassBlur
+        )
+}
+
+/// Clarity options for Liquid Glass.
+pub(super) fn glass_clarity_options() -> [(GlassClarity, Cow<'static, str>); 3] {
+    [
+        (GlassClarity::Clear, t!("glass_clarity.clear")),
+        (GlassClarity::Balanced, t!("glass_clarity.balanced")),
+        (GlassClarity::Bright, t!("glass_clarity.bright")),
+    ]
+}
+
+/// Liquid Glass clarity preset selector.
+pub(super) fn glass_clarity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.glass_clarity"),
+        Some(t!("settings.glass_clarity_desc")),
+        choice(
+            "glass-clarity",
+            &glass_clarity_options(),
+            p.s.glass_clarity,
+            |st, v| st.glass_clarity = v,
+            p.ui,
+        ),
+    )
+}
+
+/// Toggle for detached floating glass sidebar island in Liquid Glass mode.
+pub(super) fn glass_sidebar_island(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.glass_sidebar_island"),
+        Some(t!("settings.glass_sidebar_island_desc")),
+        switch("glass-sidebar-island", p.s.glass_sidebar_island, |st| {
+            st.glass_sidebar_island = !st.glass_sidebar_island;
+        }),
+    )
 }
 
 /// Toggle for Apple-style floating capsule controls in Liquid Glass mode.
@@ -142,6 +183,35 @@ pub(super) fn glass_pills(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
         switch("glass-pills", p.s.glass_pills, |st| {
             st.glass_pills = !st.glass_pills;
         }),
+    )
+}
+
+/// Toggle for specular rim and top liquid highlight sheen on Liquid Glass surfaces.
+pub(super) fn glass_specular(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.glass_specular"),
+        Some(t!("settings.glass_specular_desc")),
+        switch("glass-specular", p.s.glass_specular, |st| {
+            st.glass_specular = !st.glass_specular;
+        }),
+    )
+}
+
+/// Toggle for subtle translucency on menus and dropdowns (off = opaque to prevent text bleed).
+pub(super) fn glass_menu_translucency(
+    p: &Page<'_>,
+    _: &mut Context<SettingsPanel>,
+) -> AnyElement {
+    sub_row_with(
+        t!("settings.glass_menu_translucency"),
+        Some(t!("settings.glass_menu_translucency_desc")),
+        switch(
+            "glass-menu-translucency",
+            p.s.glass_menu_translucency,
+            |st| {
+                st.glass_menu_translucency = !st.glass_menu_translucency;
+            },
+        ),
     )
 }
 

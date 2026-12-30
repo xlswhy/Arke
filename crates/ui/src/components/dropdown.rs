@@ -96,7 +96,7 @@ impl Dropdown {
             .flex()
             .flex_col()
             .rounded(theme::r_12())
-            .bg(theme::overlay())
+            .bg(theme::menu_surface())
             .shadow(theme::elev_menu())
             .ui_font()
             .text_size(theme::fs_14())

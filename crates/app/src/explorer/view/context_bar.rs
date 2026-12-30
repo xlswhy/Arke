@@ -88,6 +88,7 @@ impl Explorer {
         } else {
             None
         };
+        let pills = theme::glass_pills();
         let filter_box = div()
             .id("filter-box")
             .debug_selector(move || {
@@ -127,15 +128,21 @@ impl Explorer {
             .items_center()
             .gap(theme::s_6())
             .when(collapsed, gpui::Styled::justify_center)
-            .when(!collapsed && !in_path, |d| d.pl(theme::s_12()).pr(theme::s_4()))
+            .when(!collapsed && !in_path, |d| {
+                d.pl(theme::s_12())
+                    .pr(if pills { theme::s_6() } else { theme::s_4() })
+            })
             // The path bar's padding, so the chip sits where the breadcrumbs start.
-            .when(in_path, |d| d.px(theme::s_4()))
-            .rounded(theme::r_8())
+            .when(in_path, |d| {
+                d.px(if pills { theme::s_8() } else { theme::s_4() })
+            })
+            .rounded(if pills { theme::R_FULL } else { theme::r_8() })
             .border_1()
             .map(|d| {
                 let (fill, line) = crate::components::search_field(focused, active);
                 d.bg(fill).border_color(line)
             })
+            .when(pills, |d| d.shadow(theme::elev_pill_glass()))
             .children(lead_chip)
             .when(!in_path, |d| {
                 d.child(

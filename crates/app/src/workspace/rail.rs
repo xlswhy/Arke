@@ -1626,7 +1626,7 @@ impl Sidebar {
             .size_full()
             .flex()
             .flex_col()
-            .bg(theme::frame_solid())
+            .bg(theme::peek_surface())
             .border_r_1()
             .border_color(theme::line())
             .shadow(theme::elev_float())

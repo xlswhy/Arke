@@ -186,18 +186,19 @@ mod lenient {
 }
 
 /// 0.10 fails to parse a settings file whose `material` it doesn't know and then uses every
-/// default. So the file never holds `acrylic` there: it is written as `"material": "mica"` plus
-/// `"backdrop": "acrylic"`, which 0.10 ignores.
+/// default. So the file never holds `acrylic`, `liquid_glass`, or `liquid_glass_blur` in
+/// `material`: it is written as `"material": "mica"` plus `"backdrop": "..."`, which 0.10
+/// ignores and 0.11+ restores.
 const BACKDROP_KEY: &str = "backdrop";
 const BACKDROP_ACRYLIC: &str = "acrylic";
 const BACKDROP_LIQUID_GLASS: &str = "liquid_glass";
 const BACKDROP_LIQUID_GLASS_BLUR: &str = "liquid_glass_blur";
 
 /// Keys that are not fields but are read or written by code of their own, so they are never kept
-/// in [`Settings::other`] and written back: `backdrop` is written by [`downgrade_material`] only
-/// for Acrylic, and a kept one would bring Acrylic back after it was turned off (or be written
-/// twice); the old switches the migrations read are dropped on the next save, as before; the
-/// export marker belongs in backups only.
+/// in [`Settings::other`] and written back: `backdrop` is written by [`downgrade_material`] for
+/// Acrylic and Liquid Glass variants, and a kept one would bring them back after being turned off
+/// (or be written twice); the old switches the migrations read are dropped on the next save, as
+/// before; the export marker belongs in backups only.
 const HANDLED_KEYS: [&str; 6] = [
     BACKDROP_KEY,
     OLD_TAB_SWITCH,
@@ -451,8 +452,8 @@ impl CopyPathStyle {
     }
 }
 
-/// Window background material. Mica, Mica Alt and Acrylic need Windows 11; everything else is
-/// solid.
+/// Window background material. Mica, Mica Alt, Acrylic and Liquid Glass require Windows 11 22H2+
+/// (build 22621+); everything else falls back to Solid.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Material {
@@ -461,11 +462,24 @@ pub(crate) enum Material {
     MicaAlt,
     /// The desktop and the windows behind, blurred (`DWMSBT_TRANSIENTWINDOW`).
     Acrylic,
-    /// High-translucency Liquid Glass over Win11 Acrylic (smooth dragging, opaque when unfocused).
+    /// High-translucency Liquid Glass over Win11 system Acrylic (smooth dragging, opaque when unfocused).
     LiquidGlass,
     /// High-translucency Liquid Glass over Win32 Blurred backdrop (stays frosted when unfocused).
     LiquidGlassBlur,
     Solid,
+}
+
+/// Translucency / milkiness preset for Liquid Glass materials.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum GlassClarity {
+    /// More translucent, letting wallpaper hues shine through.
+    Clear,
+    /// Balanced clarity and contrast (default).
+    #[default]
+    Balanced,
+    /// Brighter frosted glass that resists graying over warm/dark wallpapers.
+    Bright,
 }
 
 /// Where a new window opens when no path is given.
@@ -1222,11 +1236,21 @@ pub(crate) struct Settings {
     pub(crate) layout_tip_seen: bool,
     pub(crate) accent: Accent,
     pub(crate) tint: Tint,
-    /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
+    /// Stored as `mica` plus `backdrop` for Acrylic and Liquid Glass variants, see
+    /// [`downgrade_material`].
     pub(crate) material: Material,
+    /// Translucency / milkiness preset for Liquid Glass materials.
+    pub(crate) glass_clarity: GlassClarity,
+    /// Render the sidebar as a detached floating glass island in Liquid Glass mode.
+    pub(crate) glass_sidebar_island: bool,
     /// Floating glass capsule controls (path bar, search box, segmented controls, toolbar buttons)
     /// when a Liquid Glass material is active.
     pub(crate) glass_pills: bool,
+    /// Specular rim and top liquid highlight sheen on Liquid Glass surfaces.
+    pub(crate) glass_specular: bool,
+    /// Allow subtle translucency on menus and dropdowns in Liquid Glass mode (off = 100% opaque
+    /// to prevent underlying list text from bleeding through).
+    pub(crate) glass_menu_translucency: bool,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// The weight of ordinary text (400 is regular), one the font has.
@@ -1563,7 +1587,11 @@ impl Default for Settings {
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
+            glass_clarity: GlassClarity::default(),
+            glass_sidebar_island: false,
             glass_pills: true,
+            glass_specular: true,
+            glass_menu_translucency: false,
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
             sidebar_collapsed: false,
@@ -4602,5 +4630,57 @@ mod tests {
             serde_json::json!([1, 2])
         );
         assert_eq!(settings.remote_places[1].other["label"], "A");
+    }
+
+    /// Liquid Glass materials and all five user-configurable toggles roundtrip cleanly, clear the
+    /// legacy `backdrop` key when switched back to Mica/Solid, and default gracefully when reading
+    /// an older settings file that predates these keys.
+    #[test]
+    fn liquid_glass_settings_roundtrip_and_legacy_defaults() {
+        let tmp_dir = tempfile::tempdir().unwrap();
+        let path = tmp_dir.path().join("settings.json");
+
+        // Legacy file without any of the new Liquid Glass fields loads expected defaults.
+        std::fs::write(&path, br#"{"version":4,"material":"mica"}"#).unwrap();
+        let legacy = load(&path).unwrap();
+        assert_eq!(legacy.material, Material::Mica);
+        assert_eq!(legacy.glass_clarity, GlassClarity::Balanced);
+        assert!(!legacy.glass_sidebar_island);
+        assert!(legacy.glass_pills);
+        assert!(legacy.glass_specular);
+        assert!(!legacy.glass_menu_translucency);
+
+        // Non-default combination saves with backwards-compatible `backdrop` and restores identically.
+        let custom = Settings {
+            material: Material::LiquidGlassBlur,
+            glass_clarity: GlassClarity::Bright,
+            glass_sidebar_island: true,
+            glass_pills: false,
+            glass_specular: false,
+            glass_menu_translucency: true,
+            ..Settings::default()
+        };
+        save(&path, &custom).unwrap();
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(json["material"], "mica");
+        assert_eq!(json["backdrop"], "liquid_glass_blur");
+        let reloaded = load(&path).unwrap();
+        assert_eq!(reloaded.material, Material::LiquidGlassBlur);
+        assert_eq!(reloaded.glass_clarity, GlassClarity::Bright);
+        assert!(reloaded.glass_sidebar_island);
+        assert!(!reloaded.glass_pills);
+        assert!(!reloaded.glass_specular);
+        assert!(reloaded.glass_menu_translucency);
+
+        // Switching back to Solid drops `backdrop` so Liquid Glass never resurrects.
+        let mut switched = reloaded;
+        switched.material = Material::Solid;
+        save(&path, &switched).unwrap();
+        let after: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(after["material"], "solid");
+        assert!(after.get("backdrop").is_none());
+        assert_eq!(load(&path).unwrap().material, Material::Solid);
     }
 }

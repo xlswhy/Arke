@@ -635,7 +635,7 @@ impl Sidebar {
             } else {
                 theme::s_6()
             })
-            .rounded(theme::r_8())
+            .rounded(theme::r_tab())
             .cursor_pointer()
             // Slides from the old position after a reorder (the offset is relative).
             .relative()
@@ -655,7 +655,7 @@ impl Sidebar {
                         div()
                             .absolute()
                             .inset_0()
-                            .rounded(theme::r_8())
+                            .rounded(theme::r_tab())
                             .bg(beside_look().fill),
                     )
                 })
@@ -668,7 +668,7 @@ impl Sidebar {
                     div()
                         .absolute()
                         .inset_0()
-                        .rounded(theme::r_8())
+                        .rounded(theme::r_tab())
                         .with_animation(
                             ("tab-flash", serial as usize),
                             gpui::Animation::new(crate::motion::FLASH),

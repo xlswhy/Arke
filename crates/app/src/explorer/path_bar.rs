@@ -1078,8 +1078,14 @@ impl Explorer {
         } else {
             Pixels::ZERO
         };
-        // The two ›, and the button of the recent locations.
-        px(2.) + theme::s_4() * 2. + theme::s_20() * 3. + path_blank_min() + magnifier
+        // The two ›, and the button of the recent locations; padding stays in lockstep with
+        // `render_path_bar()` so breadcrumb folding never drifts in Liquid Glass pill mode.
+        let pad_x = if theme::glass_pills() {
+            theme::s_8()
+        } else {
+            theme::s_4()
+        };
+        px(2.) + pad_x * 2. + theme::s_20() * 3. + path_blank_min() + magnifier
     }
 
     /// Segments to draw (index, name and path; None is the collapsed "…"), total count, the
@@ -1361,9 +1367,16 @@ impl Explorer {
         let magnifier =
             (self.display.search_in_path && !on_home).then(|| Self::path_search_magnifier(cx));
         // The bar fills its slot. Pointed at, its hairline shows, as a text box's at rest; the
-        // crumbs light up inside it.
+        // crumbs light up inside it. In Liquid Glass pill mode keep the luminous glass border
+        // rather than snapping to a dark border on hover.
         bar.cursor_text()
-            .hover(|s| s.border_color(theme::line()))
+            .hover(|s| {
+                s.border_color(if theme::glass_pills() {
+                    theme::here_line()
+                } else {
+                    theme::line()
+                })
+            })
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.start_edit_path(window, cx);
             }))
@@ -1975,7 +1988,11 @@ fn crumb_piece(
         .relative()
         .px(theme::s_6())
         .py(theme::s_2())
-        .rounded(theme::r_4())
+        .rounded(if theme::glass_pills() {
+            theme::r_8()
+        } else {
+            theme::r_4()
+        })
         .cursor_pointer()
         .whitespace_nowrap()
         // When space runs out earlier segments truncate first; the current folder truncates last.
@@ -2143,7 +2160,7 @@ fn menu_panel(id: &'static str) -> gpui::Stateful<gpui::Div> {
         .flex_col()
         .py(theme::s_4())
         .rounded(theme::r_12())
-        .bg(theme::overlay())
+        .bg(theme::menu_surface())
         .shadow(theme::elev_menu())
         .ui_font()
         .text_size(theme::fs_14())

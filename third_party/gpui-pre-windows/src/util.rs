@@ -237,7 +237,12 @@ pub(crate) const fn frame_needs_redirection_bitmap(build: u32) -> bool {
 pub(crate) fn windows_build_number() -> u32 {
     static BUILD: OnceLock<u32> = OnceLock::new();
     *BUILD.get_or_init(|| {
-        let mut version = unsafe { std::mem::zeroed() };
+        let mut version = windows::Win32::System::SystemInformation::OSVERSIONINFOW {
+            dwOSVersionInfoSize: std::mem::size_of::<
+                windows::Win32::System::SystemInformation::OSVERSIONINFOW,
+            >() as u32,
+            ..Default::default()
+        };
         let status = unsafe { RtlGetVersion(&mut version) };
         if status.is_ok() {
             version.dwBuildNumber

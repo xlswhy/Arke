@@ -88,7 +88,7 @@ pub(crate) use follow_rename::{
     Renames, folder_gone_everywhere, follow_own_renames, follow_rename_everywhere,
 };
 pub(crate) use home_page::home_on;
-pub(crate) use look::{apply_theme, chosen_accent};
+pub(crate) use look::{apply_theme, chosen_accent, initial_window_background};
 pub(crate) use report_page::{ReportDraft, ReportNote};
 // Tests read the Settings page's own state.
 #[cfg(test)]

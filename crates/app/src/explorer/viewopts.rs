@@ -185,7 +185,11 @@ impl Explorer {
             .when(!in_switcher, |d| {
                 d.h(theme::h_ctl_sm())
                     .px(theme::s_6())
-                    .rounded(theme::r_8())
+                    .rounded(if theme::glass_pills() {
+                        theme::R_FULL
+                    } else {
+                        theme::r_8()
+                    })
                     .child(
                         svg()
                             .path(view_icon(self.view_mode).path())

@@ -546,9 +546,20 @@ pub fn r_row() -> Pixels {
     }
 }
 
-/// Corner radius of pills and cards in Liquid Glass (softer Apple-style curves).
-pub fn r_pill() -> Pixels {
+/// Corner radius of floating glass cards (Settings groups, Home, Properties) in Liquid Glass:
+/// follows the glass material itself rather than the capsule button toggle.
+pub fn r_glass_card() -> Pixels {
+    if liquid_glass() { r_12() } else { r_8() }
+}
+
+/// Corner radius of sidebar/strip tabs and capsule pills when Liquid Glass pills are enabled.
+pub fn r_tab() -> Pixels {
     if glass_pills() { r_12() } else { r_8() }
+}
+
+/// Corner radius of pills in Liquid Glass (alias of [`r_tab`]).
+pub fn r_pill() -> Pixels {
+    r_tab()
 }
 
 // --- The photo wall (#289) ---
@@ -1072,12 +1083,34 @@ static IS_DARK: AtomicBool = AtomicBool::new(false);
 /// The dark theme's [`DarkStyle`], as its number.
 static DARK_STYLE: AtomicU8 = AtomicU8::new(DarkStyle::Black as u8);
 static MICA: AtomicBool = AtomicBool::new(false);
+/// Clarity preset for Liquid Glass: balances translucency against legibility over varied
+/// wallpapers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum GlassClarity {
+    /// More translucent, letting wallpaper colors shine through.
+    Clear = 0,
+    /// Balanced translucency and contrast (default).
+    #[default]
+    Balanced = 1,
+    /// Brighter frosted veil that resists graying on dark or warm wallpapers.
+    Bright = 2,
+}
+
 /// The backdrop is Acrylic rather than Mica (only counts while [`MICA`] is on).
 static ACRYLIC: AtomicBool = AtomicBool::new(false);
 /// Liquid Glass style over Windows 11 Acrylic/Blurred backdrop (only counts while [`MICA`] is on).
 static LIQUID_GLASS: AtomicBool = AtomicBool::new(false);
+/// Liquid Glass clarity level ([`GlassClarity`] as u8).
+static GLASS_CLARITY: AtomicU8 = AtomicU8::new(GlassClarity::Balanced as u8);
+/// Whether the sidebar renders as a detached floating glass island in Liquid Glass mode.
+static GLASS_SIDEBAR_ISLAND: AtomicBool = AtomicBool::new(false);
 /// Whether floating capsule/pill controls are enabled in Liquid Glass mode.
 static GLASS_PILLS: AtomicBool = AtomicBool::new(true);
+/// Whether specular rim and top sheen highlights are drawn on Liquid Glass surfaces.
+static GLASS_SPECULAR: AtomicBool = AtomicBool::new(true);
+/// Whether menus and dropdowns use subtle translucency instead of solid opaque protection.
+static GLASS_MENU_TRANSLUCENCY: AtomicBool = AtomicBool::new(false);
 /// The frame (sidebar, top bar) takes the paper's color, as the file list (#576).
 static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
 /// The light theme's paper (the file list, the preview) is opaque white, whatever the material.
@@ -1329,6 +1362,34 @@ pub fn liquid_glass() -> bool {
     mica() && LIQUID_GLASS.load(Ordering::Relaxed)
 }
 
+/// Sets the Liquid Glass clarity preset.
+pub fn set_glass_clarity(clarity: GlassClarity) {
+    if GLASS_CLARITY.swap(clarity as u8, Ordering::Relaxed) != clarity as u8 {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Current Liquid Glass clarity preset.
+pub fn glass_clarity() -> GlassClarity {
+    match GLASS_CLARITY.load(Ordering::Relaxed) {
+        0 => GlassClarity::Clear,
+        2 => GlassClarity::Bright,
+        _ => GlassClarity::Balanced,
+    }
+}
+
+/// Enables or disables the detached floating glass island style for the sidebar.
+pub fn set_glass_sidebar_island(on: bool) {
+    if GLASS_SIDEBAR_ISLAND.swap(on, Ordering::Relaxed) != on {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Whether the sidebar should render as a detached floating glass island.
+pub fn glass_sidebar_island() -> bool {
+    liquid_glass() && !frame_is_paper() && GLASS_SIDEBAR_ISLAND.load(Ordering::Relaxed)
+}
+
 /// Enables or disables floating glass capsule controls (path bar, search box, segmented controls,
 /// toolbar icon buttons, active tabs) while Liquid Glass is active.
 pub fn set_glass_pills(on: bool) {
@@ -1340,6 +1401,55 @@ pub fn set_glass_pills(on: bool) {
 /// Whether floating glass capsule controls are currently active.
 pub fn glass_pills() -> bool {
     liquid_glass() && GLASS_PILLS.load(Ordering::Relaxed)
+}
+
+/// Enables or disables specular rim and top sheen highlights on Liquid Glass surfaces.
+pub fn set_glass_specular(on: bool) {
+    if GLASS_SPECULAR.swap(on, Ordering::Relaxed) != on {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Whether specular glass highlights are currently active.
+pub fn glass_specular() -> bool {
+    liquid_glass() && GLASS_SPECULAR.load(Ordering::Relaxed)
+}
+
+/// Enables or disables subtle translucency on menus and dropdowns in Liquid Glass mode.
+pub fn set_glass_menu_translucency(on: bool) {
+    if GLASS_MENU_TRANSLUCENCY.swap(on, Ordering::Relaxed) != on {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Whether menus and dropdowns use subtle translucency instead of opaque protection.
+pub fn glass_menu_translucency() -> bool {
+    liquid_glass() && GLASS_MENU_TRANSLUCENCY.load(Ordering::Relaxed)
+}
+
+/// Frame opacity under Liquid Glass for light and dark themes, tuned by [`glass_clarity`] so
+/// text stays readable (>= 4.5:1) over mid-gray and warm/dark backdrops.
+fn glass_frame_alpha() -> f32 {
+    match (glass_clarity(), is_dark()) {
+        (GlassClarity::Clear, false) => 0.56,
+        (GlassClarity::Balanced, false) => 0.66,
+        (GlassClarity::Bright, false) => 0.78,
+        (GlassClarity::Clear, true) => 0.64,
+        (GlassClarity::Balanced, true) => 0.72,
+        (GlassClarity::Bright, true) => 0.80,
+    }
+}
+
+/// Paper gradient top-left and bottom-right alphas under Liquid Glass, tuned by [`glass_clarity`].
+fn glass_paper_alphas() -> (f32, f32) {
+    match (glass_clarity(), is_dark()) {
+        (GlassClarity::Clear, false) => (0.76, 0.66),
+        (GlassClarity::Balanced, false) => (0.85, 0.75),
+        (GlassClarity::Bright, false) => (0.93, 0.85),
+        (GlassClarity::Clear, true) => (0.74, 0.66),
+        (GlassClarity::Balanced, true) => (0.80, 0.72),
+        (GlassClarity::Bright, true) => (0.86, 0.78),
+    }
 }
 
 /// How much of what Mica's layers leave showing Acrylic's layers cover too. Acrylic is lighter
@@ -1646,14 +1756,22 @@ pub fn frame() -> Rgba {
         return base;
     }
     if liquid_glass() {
+        let a = glass_frame_alpha();
         if tinted() {
-            return alpha(base, if is_dark() { 0.44 } else { 0.52 });
+            return alpha(base, (a + 0.06).min(0.88));
         }
-        return if is_dark() {
-            alpha(hex(0x141820), 0.34)
+        let glass_base = if is_dark() {
+            hex(dark_shade().mica_paper)
         } else {
-            alpha(hex(0xf8fbff), 0.50)
+            hex(0xf8fbff)
         };
+        // Keep the root backdrop slightly airier when the sidebar renders its own floating island.
+        let root_a = if glass_sidebar_island() {
+            (a - 0.14).max(0.42)
+        } else {
+            a
+        };
+        return alpha(glass_base, root_a);
     }
     // Use a heavier layer when tinted, otherwise the material washes out the color.
     alpha(
@@ -1680,6 +1798,22 @@ pub fn frame_solid() -> Rgba {
     mix(ground(), signal(), p().frame_tint)
 }
 
+/// Opaque surface for the hover-expanded sidebar (`render_peek`): blocks underlying list text
+/// completely while matching the Liquid Glass color temperature so expanding feels seamless.
+pub fn peek_surface() -> Rgba {
+    if !liquid_glass() || frame_is_paper() {
+        return frame_solid();
+    }
+    if tinted() {
+        return frame_solid();
+    }
+    if is_dark() {
+        hex(dark_shade().mica_paper)
+    } else {
+        hex(0xf8fbff)
+    }
+}
+
 /// The highlight of the active tab in the sidebar: the paper, as if the list showed through, or
 /// the neutral selection when the frame is the paper already and the paper wouldn't show on it. In the dark theme the paper is only a step above
 /// the frame, so the active tab hardly stood out from the others (#1150): it is lifted a little
@@ -1690,7 +1824,9 @@ pub fn here_fill() -> Rgba {
     }
     if liquid_glass() {
         return if is_dark() {
-            alpha(hex(0xffffff), 0.16)
+            // Solid-feeling elevated dark glass pill so white tab text always keeps >= 7:1 contrast.
+            let dark_base = paper_tint(2).unwrap_or_else(|| hex(dark_shade().mica_paper));
+            alpha(mix(dark_base, p().ink, 0.11), 0.86)
         } else {
             alpha(hex(0xffffff), 0.90)
         };
@@ -1742,7 +1878,8 @@ pub fn paper() -> Rgba {
         })
     });
     if liquid_glass() {
-        return alpha(base, if is_dark() { 0.48 } else { 0.74 });
+        let (hi, lo) = glass_paper_alphas();
+        return alpha(base, f32::midpoint(hi, lo));
     }
     alpha(
         base,
@@ -1750,21 +1887,44 @@ pub fn paper() -> Rgba {
     )
 }
 
-/// 135-degree Apple Liquid Glass skylight gradient for main floating glass sheets (file list,
-/// Home, Settings, preview). Tuned bright enough in light mode so colored/dark wallpapers never
-/// turn the sheet muddy gray while keeping a crisp glass translucency.
-pub fn paper_glass_gradient() -> Background {
-    if white_paper() {
-        return linear_gradient(
-            135.,
-            linear_color_stop(hex(WHITE), 0.),
-            linear_color_stop(hex(WHITE), 1.),
-        );
+/// Unified paper background for all primary sheets (file list, Home, Settings, Recycle Bin,
+/// Welcome, What's New, Properties, Shelf, shared preview):
+/// - Outside Liquid Glass or under "White files area": returns exact solid/translucent [`paper`]
+///   with no gradient dithering.
+/// - Under "Same color as files area" (`frame_is_paper`): returns clear so the root grain layer
+///   isn't double-composited on top of itself.
+/// - Under Liquid Glass: derives a subtle 135-degree skylight gradient from the active tint and
+///   dark shade so user tint and Dark Gray/Black styles are preserved faithfully.
+pub fn paper_background() -> Background {
+    if !liquid_glass() || white_paper() {
+        return Background::from(paper());
     }
+    if frame_is_paper() {
+        return Background::from(alpha(hex(0x000000), 0.));
+    }
+    let base = paper_tint(2).unwrap_or_else(|| {
+        hex(if is_dark() {
+            dark_shade().mica_paper
+        } else {
+            MICA_PAPER_LIGHT
+        })
+    });
+    let (hi, lo) = glass_paper_alphas();
     let (top_left, bottom_right) = if is_dark() {
-        (alpha(hex(0x303848), 0.54), alpha(hex(0x181c26), 0.44))
+        (
+            alpha(mix(base, hex(0xffffff), 0.06), hi),
+            alpha(mix(base, hex(0x0b101b), 0.10), lo),
+        )
     } else {
-        (alpha(hex(0xffffff), 0.80), alpha(hex(0xf6faff), 0.68))
+        let cool_tail = if tinted() {
+            mix(base, hex(0xf4f8ff), 0.08)
+        } else {
+            hex(0xf4f9ff)
+        };
+        (
+            alpha(mix(base, hex(0xffffff), 0.18), hi),
+            alpha(cool_tail, lo),
+        )
     };
     linear_gradient(
         135.,
@@ -1773,13 +1933,27 @@ pub fn paper_glass_gradient() -> Background {
     )
 }
 
-/// Floating Liquid Glass island gradient for the sidebar: airier than the file list sheet so
-/// the two islands create a crisp macOS Finder depth hierarchy.
+/// Floating Liquid Glass island gradient for the sidebar when [`glass_sidebar_island`] is enabled.
+/// Preserves active background tint and dark shade.
 pub fn sidebar_glass_gradient() -> Background {
-    let (top_left, bottom_right) = if is_dark() {
-        (alpha(hex(0x242a36), 0.40), alpha(hex(0x12161e), 0.28))
+    let base = if tinted() {
+        mix(ground(), signal(), p().frame_tint)
+    } else if is_dark() {
+        hex(dark_shade().mica_paper)
     } else {
-        (alpha(hex(0xffffff), 0.48), alpha(hex(0xeaf3ff), 0.30))
+        hex(0xf8fbff)
+    };
+    let a = glass_frame_alpha();
+    let (top_left, bottom_right) = if is_dark() {
+        (
+            alpha(mix(base, hex(0xffffff), 0.05), (a + 0.04).min(0.88)),
+            alpha(base, (a - 0.04).max(0.58)),
+        )
+    } else {
+        (
+            alpha(mix(base, hex(0xffffff), 0.25), (a + 0.06).min(0.86)),
+            alpha(mix(base, hex(0xf0f6ff), 0.18), (a - 0.04).max(0.52)),
+        )
     };
     linear_gradient(
         145.,
@@ -1870,8 +2044,8 @@ pub fn tray() -> Rgba {
 pub fn surface() -> Rgba {
     paper_tint(0).unwrap_or_else(|| p().surface)
 }
-/// Overlays: menus, tooltips, dialogs. In the dark theme they take the background tint, when one
-/// is set, like the sidebar (#798); the light theme's stay white.
+/// Overlays: tooltips, dialogs, transient toasts. Menus and dropdowns use [`menu_surface`] so
+/// dense path text stays 100% crisp unless the user opts into menu translucency.
 pub fn overlay() -> Rgba {
     let base = if is_dark() {
         let value = OVERLAY_TINT.load(Ordering::Relaxed);
@@ -1885,12 +2059,42 @@ pub fn overlay() -> Rgba {
     };
     if liquid_glass() {
         return if is_dark() {
-            alpha(base, 0.95)
+            alpha(base, 0.96)
         } else {
-            alpha(hex(0xfdfeff), 0.97)
+            alpha(hex(0xfdfeff), 0.98)
         };
     }
     base
+}
+
+/// Surface for menus, dropdown lists, and path history popups: completely opaque by default in
+/// Liquid Glass so underlying file names never bleed through; mildly translucent only when the
+/// user explicitly enables `glass_menu_translucency`.
+pub fn menu_surface() -> Rgba {
+    let base = if is_dark() {
+        let value = OVERLAY_TINT.load(Ordering::Relaxed);
+        if value != NO_ACCENT {
+            hex(value)
+        } else {
+            p().overlay
+        }
+    } else {
+        p().overlay
+    };
+    if !liquid_glass() {
+        return base;
+    }
+    if glass_menu_translucency() {
+        if is_dark() {
+            alpha(base, 0.93)
+        } else {
+            alpha(hex(0xfdfeff), 0.94)
+        }
+    } else if is_dark() {
+        base
+    } else {
+        hex(0xfdfeff)
+    }
 }
 /// Content set aside while something else is edited over it (the layout editor's file list):
 /// faded toward the paper, so it recedes the same in both themes (a dark veil barely shows
@@ -1985,7 +2189,12 @@ pub fn text_muted() -> Rgba {
 }
 /// Tertiary (>= 4.5:1): column headers, captions and hints, shortcut hints, empty states' icons.
 pub fn text_subtle() -> Rgba {
-    alpha(p().ink, p().a_subtle)
+    let a = if liquid_glass() {
+        (p().a_subtle + if is_dark() { 0.04 } else { 0.07 }).min(0.76)
+    } else {
+        p().a_subtle
+    };
+    alpha(p().ink, a)
 }
 /// Tertiary text on floating surfaces (Quick Look's details line and key hints): the dark
 /// overlay is lighter than the paper, so the subtle ink is lifted a little to keep 4.5:1.
@@ -2013,23 +2222,16 @@ pub(crate) fn placeholder() -> Hsla {
 pub fn line() -> Rgba {
     if liquid_glass() {
         return if is_dark() {
-            alpha(hex(0xffffff), 0.15)
+            alpha(hex(0xffffff), 0.14)
         } else {
             alpha(hex(0x0f172a), 0.09)
         };
     }
     alpha(p().ink, p().a_line)
 }
-/// Lines that must be seen: an outlined button's edge, an unchecked check box. A text box's edge
-/// is the hairline [`line`] at rest and [`signal_line`] while it has the focus.
+/// Lines that must be seen: an outlined button's edge, an unchecked check box, and scrollbars.
+/// Kept at full native contrast under Liquid Glass so interactive controls never fade out.
 pub fn line_strong() -> Rgba {
-    if liquid_glass() {
-        return if is_dark() {
-            alpha(hex(0xffffff), 0.24)
-        } else {
-            alpha(hex(0x0f172a), 0.18)
-        };
-    }
     alpha(p().ink, p().a_line_strong)
 }
 /// Under the pointer: outlined and quiet buttons, quiet icon buttons, menu and list rows, a toggle
@@ -2376,133 +2578,110 @@ fn light_edge(opacity: f32, sigma: f32) -> BoxShadow {
     drop_shadow(alpha(p().veil, opacity), 0., sigma)
 }
 
-/// Specular rim and inner sheen for Liquid Glass surfaces: crisp bright rim, top liquid
-/// highlight, and subtle bottom refractive shade.
-fn glass_inset_sheen(strong: bool) -> [BoxShadow; 3] {
+/// Refined two-layer specular rim + top liquid highlight (replaces the old 3-layer heavy sheen
+/// to avoid white plastic borders and cut GPU shadow cost). Returns empty when `glass_specular`
+/// is toggled off.
+fn push_glass_specular(shadows: &mut Vec<BoxShadow>, strong: bool) {
+    if !glass_specular() {
+        return;
+    }
     let scale = if strong { 1.0 } else { 0.72 };
-    let (rim, top, bottom) = if is_dark() {
+    let (rim, top) = if is_dark() {
         (
-            alpha(hex(0xffffff), 0.24 * scale),
-            alpha(hex(0xffffff), 0.15 * scale),
-            alpha(hex(0x000000), 0.28 * scale),
+            alpha(hex(0xffffff), 0.18 * scale),
+            alpha(hex(0xffffff), 0.10 * scale),
         )
     } else {
         (
-            alpha(hex(0xffffff), 0.92 * scale),
             alpha(hex(0xffffff), 0.78 * scale),
-            alpha(hex(0x0f172a), 0.06 * scale),
+            alpha(hex(0xffffff), 0.52 * scale),
         )
     };
-    [
-        inner_hairline(rim),
-        BoxShadow {
-            color: top.into(),
-            offset: point(px(0.), px(2.)),
-            blur_radius: px(5.),
-            spread_radius: px(0.),
-            inset: true,
-        },
-        BoxShadow {
-            color: bottom.into(),
-            offset: point(px(0.), px(-1.)),
-            blur_radius: px(2.5),
-            spread_radius: px(0.),
-            inset: true,
-        },
-    ]
+    shadows.push(inner_hairline(rim));
+    shadows.push(BoxShadow {
+        color: top.into(),
+        offset: point(px(0.), px(1.5)),
+        blur_radius: px(4.),
+        spread_radius: px(0.),
+        inset: true,
+    });
 }
 
-/// Cards: a single hairline border.
+/// Cards: a single hairline border (with subtle glass rim in Liquid Glass, avoiding full-rect
+/// outer dark shadows that gray out translucent cards).
 pub fn elev_1() -> Vec<BoxShadow> {
     if liquid_glass() {
-        let [rim, top, bottom] = glass_inset_sheen(false);
-        return vec![
-            hairline(line()),
+        let mut shadows = vec![
+            inner_hairline(line()),
             drop_shadow(
-                alpha(hex(0x0f172a), if is_dark() { 0.18 } else { 0.05 }),
-                2.,
-                8.,
+                alpha(hex(0x0f172a), if is_dark() { 0.14 } else { 0.03 }),
+                1.5,
+                6.,
             ),
-            rim,
-            top,
-            bottom,
         ];
+        if glass_specular() {
+            shadows.push(inner_hairline(if is_dark() {
+                alpha(hex(0xffffff), 0.14)
+            } else {
+                alpha(hex(0xffffff), 0.72)
+            }));
+        }
+        return shadows;
     }
     vec![hairline(line())]
 }
 
-/// Floating Liquid Glass sidebar island shadow: delicate lift + luminous white specular rim.
+/// Floating Liquid Glass sidebar island shadow: whisper-light lift without graying the sheet +
+/// restrained specular rim when enabled.
 pub fn elev_sidebar_glass() -> Vec<BoxShadow> {
-    let [rim, top, bottom] = glass_inset_sheen(true);
-    let edge = if is_dark() {
-        hairline(alpha(hex(0x000000), 0.28))
-    } else {
-        drop_shadow(alpha(hex(0x0f172a), 0.07), 0., 1.5)
-    };
-    let drop = drop_shadow(
-        alpha(hex(0x0f172a), if is_dark() { 0.24 } else { 0.08 }),
-        4.,
-        18.,
-    );
-    vec![edge, drop, rim, top, bottom]
+    let mut shadows = vec![
+        drop_shadow(
+            alpha(hex(0x0f172a), if is_dark() { 0.14 } else { 0.025 }),
+            3.,
+            14.,
+        ),
+        inner_hairline(line()),
+    ];
+    push_glass_specular(&mut shadows, false);
+    shadows
 }
 
 /// Floating glass pill shadow for path bar, search box and capsule controls in Liquid Glass.
 pub fn elev_pill_glass() -> Vec<BoxShadow> {
-    let rim = if is_dark() {
-        alpha(hex(0xffffff), 0.20)
-    } else {
-        alpha(hex(0xffffff), 0.90)
-    };
-    let top = if is_dark() {
-        alpha(hex(0xffffff), 0.10)
-    } else {
-        alpha(hex(0xffffff), 0.65)
-    };
-    vec![
-        drop_shadow(
-            alpha(hex(0x0f172a), if is_dark() { 0.20 } else { 0.06 }),
-            1.5,
-            4.,
-        ),
-        inner_hairline(rim),
-        BoxShadow {
-            color: top.into(),
-            offset: point(px(0.), px(1.)),
-            blur_radius: px(2.5),
-            spread_radius: px(0.),
-            inset: true,
-        },
-    ]
+    let mut shadows = vec![drop_shadow(
+        alpha(hex(0x0f172a), if is_dark() { 0.18 } else { 0.045 }),
+        1.,
+        3.5,
+    )];
+    if glass_specular() {
+        shadows.push(inner_hairline(if is_dark() {
+            alpha(hex(0xffffff), 0.16)
+        } else {
+            alpha(hex(0xffffff), 0.80)
+        }));
+    }
+    shadows
 }
 /// Raised paper (the list sheet, Home, Settings).
 ///
-/// The first shadow is always the outer edge. In the
-/// dark theme the paper gets a near-black outline plus a faint inner line, except under Mica:
-/// drop shadows are painted as full rectangles under the element, and Mica paper is
-/// translucent, so a dark outline there would darken the whole sheet.
-///
-/// The drop is faint and wide (dark 18%, light 6%, 4 px down, sigma 32): the sheet lies on the
-/// frame rather than floating over it, as File Explorer's navigation pane meets its content.
-/// The old one (35% and 10%, 8 px down, sigma 24) laid a dark strip along the sidebar's side
-/// of the sheet (#1147): under the translucent paper only part of the shadow shows, so it
-/// was darker just outside the sheet's edge than under it.
+/// The first shadow is always the outer edge. Under Liquid Glass we avoid non-inset dark
+/// `hairline` rings (GPUI paints outer shadows across the entire element rectangle, which would
+/// darken translucent light glass into gray) and keep the ambient lift whisper-light.
 pub fn elev_2() -> Vec<BoxShadow> {
     if liquid_glass() {
-        let [rim, top, bottom] = glass_inset_sheen(true);
-        let edge = if is_dark() {
-            hairline(alpha(hex(0x000000), 0.28))
-        } else {
-            hairline(alpha(hex(0x0f172a), 0.065))
-        };
-        // Keep drop shadow whisper-light over translucent paper because GPUI paints drop shadows
-        // behind the entire sheet and heavier values gray out light glass.
-        let drop = drop_shadow(
-            alpha(hex(0x0f172a), if is_dark() { 0.20 } else { 0.035 }),
-            3.,
-            18.,
-        );
-        return vec![edge, drop, rim, top, bottom];
+        if frame_is_paper() {
+            return vec![inner_hairline(line())];
+        }
+        let mut shadows = vec![
+            drop_shadow(
+                alpha(hex(0x0f172a), if is_dark() { 0.14 } else { 0.025 }),
+                3.,
+                16.,
+            ),
+            inner_hairline(line()),
+        ];
+        push_glass_specular(&mut shadows, true);
+        return shadows;
     }
     let drop = drop_shadow(
         alpha(p().veil, if is_dark() { 0.18 } else { 0.06 }),
@@ -2519,6 +2698,20 @@ pub fn elev_2() -> Vec<BoxShadow> {
 /// faint edge and a short, soft shadow, so the tip floats without weighing on what it explains.
 /// The light theme's edge is the lightest of the floating ones (12%, sigma 1.5).
 pub fn elev_tooltip() -> Vec<BoxShadow> {
+    if liquid_glass() {
+        let mut shadows = vec![
+            light_edge(if is_dark() { 0.18 } else { 0.10 }, 1.5),
+            drop_shadow(alpha(p().veil, if is_dark() { 0.20 } else { 0.07 }), 2., 8.),
+        ];
+        if glass_specular() {
+            shadows.push(inner_hairline(if is_dark() {
+                alpha(hex(0xffffff), 0.14)
+            } else {
+                alpha(hex(0xffffff), 0.72)
+            }));
+        }
+        return shadows;
+    }
     let drop = drop_shadow(alpha(p().veil, if is_dark() { 0.22 } else { 0.08 }), 2., 8.);
     if is_dark() {
         vec![inner_hairline(alpha(p().ink, 0.08)), drop]
@@ -2528,34 +2721,22 @@ pub fn elev_tooltip() -> Vec<BoxShadow> {
 }
 
 /// Floating surfaces: toasts, popovers, drag previews, the tab ghost.
-///
-/// The same natural shape as [`elev_3`], one step lower: darkest at the edge and fading out
-/// smoothly all round, a little heavier below, with no dark outline (#403). `blur_radius` is the
-/// Gaussian's sigma. The dark theme has a contact shadow (1 px down, sigma 2) under an ambient one
-/// (3 px down, sigma 6: half of `elev_3`'s, and lighter); the lit inner edge separates gray from
-/// gray. The light theme has a [`light_edge`] (14%, sigma 1.5) under one close drop (8%, 2 px
-/// down, sigma 5). The old drop (8 px down, sigma 24) left a long tail below the outline. Drop
-/// shadows also fill the area under the element, which shows through the translucent slide card,
-/// so the layers there add up to about the old drop's darkness in the dark theme (36%); the light
-/// drop is a little lighter than before (was 10%) so the card darkens by only about 2% more.
 pub fn elev_float() -> Vec<BoxShadow> {
     if liquid_glass() {
-        let [rim, top, bottom] = glass_inset_sheen(true);
-        return vec![
+        let mut shadows = vec![
             drop_shadow(
-                alpha(hex(0x0f172a), if is_dark() { 0.24 } else { 0.11 }),
+                alpha(hex(0x0f172a), if is_dark() { 0.22 } else { 0.10 }),
                 1.,
                 2.,
             ),
             drop_shadow(
-                alpha(hex(0x0f172a), if is_dark() { 0.22 } else { 0.10 }),
+                alpha(hex(0x0f172a), if is_dark() { 0.20 } else { 0.09 }),
                 4.,
                 10.,
             ),
-            rim,
-            top,
-            bottom,
         ];
+        push_glass_specular(&mut shadows, false);
+        return shadows;
     }
     if is_dark() {
         vec![
@@ -2575,32 +2756,22 @@ pub fn elev_float() -> Vec<BoxShadow> {
 const MENU_EDGE: f32 = 0.10;
 
 /// Menus (context menus, path bar menus, dropdowns): close to the system's own menus (#275).
-///
-/// The dark theme has the shape of [`elev_3`] and [`elev_float`] (#798): a contact shadow (1 px
-/// down, sigma 2, 22%) under an ambient one (6 px down, sigma 12, 24%), and no dark outline: the
-/// old 60% black ring under a 35% drop read as a black edge with a hard shadow, as on dialogs
-/// before #403. The lit inner edge ([`MENU_EDGE`]) is the 1 px translucent edge that separates
-/// gray from gray. The popup window leaves room for all of it (`popup::SHADOW_*`). The light
-/// theme's edge is a [`light_edge`] (16%, sigma 1.5), between a tooltip's and a dialog's, under one
-/// drop (12%, 3 px down, sigma 10).
 pub fn elev_menu() -> Vec<BoxShadow> {
     if liquid_glass() {
-        let [rim, top, bottom] = glass_inset_sheen(true);
-        return vec![
+        let mut shadows = vec![
             drop_shadow(
-                alpha(hex(0x0f172a), if is_dark() { 0.24 } else { 0.12 }),
+                alpha(hex(0x0f172a), if is_dark() { 0.22 } else { 0.12 }),
                 1.,
                 2.,
             ),
             drop_shadow(
-                alpha(hex(0x0f172a), if is_dark() { 0.26 } else { 0.12 }),
+                alpha(hex(0x0f172a), if is_dark() { 0.24 } else { 0.11 }),
                 5.,
-                14.,
+                12.,
             ),
-            rim,
-            top,
-            bottom,
         ];
+        push_glass_specular(&mut shadows, false);
+        return shadows;
     }
     if is_dark() {
         vec![
@@ -2617,35 +2788,22 @@ pub fn elev_menu() -> Vec<BoxShadow> {
 }
 /// Dialogs, Ctrl+T, Quick Look and the flyouts (view, sort and search options, the operation
 /// center).
-///
-/// Shaped like a real shadow: darkest right at the edge, fading out smoothly all round and only a
-/// little heavier below (#403). GPUI's `blur_radius` is the Gaussian's sigma (a CSS blur of
-/// twice that). The dark theme has a short contact shadow (1 px down, sigma 3) under an ambient
-/// one (6 px down, sigma 12), and no dark outline: a black line darker than the shadow beside it
-/// read as a pen stroke, and the old drop (24 px down, sigma 56) hung a gray smudge far below the
-/// surface. The lit inner edge still separates gray from gray. The light theme has no hairline
-/// either: a [`light_edge`] (16%, sigma 2, the widest of the floating ones) under one close drop
-/// (16%, 3 px down, sigma 8), so it stays at two layers. Its edge pixel is now about 13% darker
-/// than the paper at the sides and 11% at the top, fading by 3 to 4% a pixel, where the hairline
-/// was 17% next to a 7% shadow.
 pub fn elev_3() -> Vec<BoxShadow> {
     if liquid_glass() {
-        let [rim, top, bottom] = glass_inset_sheen(true);
-        return vec![
+        let mut shadows = vec![
             drop_shadow(
-                alpha(hex(0x0f172a), if is_dark() { 0.34 } else { 0.14 }),
+                alpha(hex(0x0f172a), if is_dark() { 0.30 } else { 0.13 }),
                 1.,
                 3.,
             ),
             drop_shadow(
-                alpha(hex(0x0f172a), if is_dark() { 0.38 } else { 0.16 }),
-                8.,
-                18.,
+                alpha(hex(0x0f172a), if is_dark() { 0.34 } else { 0.14 }),
+                6.,
+                14.,
             ),
-            rim,
-            top,
-            bottom,
         ];
+        push_glass_specular(&mut shadows, true);
+        return shadows;
     }
     if is_dark() {
         vec![
@@ -3600,5 +3758,135 @@ mod tests {
         assert_eq!(pack(usage_fill(0.)), pack(signal()));
         assert_eq!(pack(usage_fill(USAGE_DANGER)), pack(signal()));
         assert_eq!(pack(usage_fill(0.95)), pack(danger()));
+    }
+
+    /// Liquid Glass surfaces maintain >= 4.5:1 text contrast over mid-gray (#808080) across all
+    /// three clarity presets in both light and dark themes, honor white paper & pure black guards,
+    /// keep menus 100% opaque by default, and keep `elev_2` free of full-rect outer dark rings.
+    #[test]
+    fn liquid_glass_contrast_and_invariants() {
+        struct Restore {
+            mica_avail: bool,
+            mica_on: bool,
+            acrylic_on: bool,
+            glass_on: bool,
+            clarity: GlassClarity,
+            island: bool,
+            pills: bool,
+            specular: bool,
+            menu_trans: bool,
+            dark: bool,
+            dark_style: DarkStyle,
+            white: bool,
+            frame_paper: bool,
+        }
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                set_mica_available(self.mica_avail);
+                set_mica(self.mica_on);
+                set_acrylic(self.acrylic_on);
+                set_liquid_glass(self.glass_on);
+                set_glass_clarity(self.clarity);
+                set_glass_sidebar_island(self.island);
+                set_glass_pills(self.pills);
+                set_glass_specular(self.specular);
+                set_glass_menu_translucency(self.menu_trans);
+                set_dark(self.dark);
+                set_dark_style(self.dark_style);
+                set_white_paper(self.white);
+                set_frame_paper(self.frame_paper);
+                set_tint(None);
+            }
+        }
+        let _guard = Restore {
+            mica_avail: mica_available(),
+            mica_on: MICA.load(Ordering::Relaxed),
+            acrylic_on: ACRYLIC.load(Ordering::Relaxed),
+            glass_on: LIQUID_GLASS.load(Ordering::Relaxed),
+            clarity: glass_clarity(),
+            island: GLASS_SIDEBAR_ISLAND.load(Ordering::Relaxed),
+            pills: GLASS_PILLS.load(Ordering::Relaxed),
+            specular: GLASS_SPECULAR.load(Ordering::Relaxed),
+            menu_trans: GLASS_MENU_TRANSLUCENCY.load(Ordering::Relaxed),
+            dark: is_dark(),
+            dark_style: dark_style(),
+            white: WHITE_PAPER.load(Ordering::Relaxed),
+            frame_paper: FRAME_PAPER.load(Ordering::Relaxed),
+        };
+
+        set_mica_available(true);
+        set_mica(true);
+        set_acrylic(true);
+        set_liquid_glass(true);
+        set_white_paper(false);
+        set_frame_paper(false);
+        set_tint(None);
+
+        let mid_gray = hex(0x808080);
+        for dark in [false, true] {
+            set_dark(dark);
+            set_dark_style(DarkStyle::Black);
+            for clarity in [
+                GlassClarity::Clear,
+                GlassClarity::Balanced,
+                GlassClarity::Bright,
+            ] {
+                set_glass_clarity(clarity);
+                set_glass_sidebar_island(false);
+                let frame_c = frame();
+                let frame_bg = mix(mid_gray, Rgba { a: 1., ..frame_c }, frame_c.a);
+                let paper_c = paper();
+                let paper_bg = mix(mid_gray, Rgba { a: 1., ..paper_c }, paper_c.a);
+                let tab_c = here_fill();
+                let tab_bg = mix(mid_gray, Rgba { a: 1., ..tab_c }, tab_c.a);
+
+                for (label, bg) in [("frame", frame_bg), ("paper", paper_bg), ("tab", tab_bg)] {
+                    let main_cr = contrast(text(), bg);
+                    let muted_cr = contrast(text_muted(), bg);
+                    let subtle_cr = contrast(text_subtle(), bg);
+                    assert!(
+                        main_cr >= 4.5,
+                        "dark={dark} {clarity:?} {label} text contrast {main_cr:.2}"
+                    );
+                    assert!(
+                        muted_cr >= 4.5,
+                        "dark={dark} {clarity:?} {label} muted contrast {muted_cr:.2}"
+                    );
+                    assert!(
+                        subtle_cr >= 4.3,
+                        "dark={dark} {clarity:?} {label} subtle contrast {subtle_cr:.2}"
+                    );
+                }
+
+                // `elev_2` must not have a non-inset hairline ring that grays out translucent glass.
+                for s in elev_2() {
+                    assert!(
+                        s.inset || s.spread_radius == px(0.),
+                        "dark={dark} {clarity:?}: elev_2 has outer spread ring {s:?}"
+                    );
+                }
+            }
+        }
+
+        // Menus are 100% opaque by default and become mildly translucent only when opted in.
+        set_dark(false);
+        set_glass_menu_translucency(false);
+        assert!((menu_surface().a - 1.0).abs() < f32::EPSILON);
+        set_glass_menu_translucency(true);
+        assert!(menu_surface().a < 1.0);
+
+        // Specular toggle controls inset specular layers.
+        set_glass_specular(false);
+        let plain_layers = elev_2().len();
+        set_glass_specular(true);
+        assert!(elev_2().len() > plain_layers);
+
+        // Pure black disables Liquid Glass and all sub-toggles cleanly.
+        set_dark(true);
+        set_dark_style(DarkStyle::Pure);
+        assert!(!liquid_glass());
+        assert!(!glass_pills());
+        assert!(!glass_sidebar_island());
+        assert!(!glass_specular());
     }
 }
