@@ -204,10 +204,7 @@ pub(super) fn glass_specular(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> An
 }
 
 /// Toggle for subtle translucency on menus and dropdowns (off = opaque to prevent text bleed).
-pub(super) fn glass_menu_translucency(
-    p: &Page<'_>,
-    _: &mut Context<SettingsPanel>,
-) -> AnyElement {
+pub(super) fn glass_menu_translucency(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     sub_row_with(
         t!("settings.glass_menu_translucency"),
         Some(t!("settings.glass_menu_translucency_desc")),

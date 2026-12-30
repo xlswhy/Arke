@@ -671,7 +671,17 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .when(appearance::glass_options_shown)
-    .words(&["clarity", "opacity", "milkiness", "bright", "clear", "glass"])
+    .words(&[
+        "clarity",
+        "opacity",
+        "milkiness",
+        "bright",
+        "clear",
+        "glass",
+        "glass_clarity.clear",
+        "glass_clarity.balanced",
+        "glass_clarity.bright",
+    ])
     .holds(plain!(glass_clarity, |s| label_of(
         &appearance::glass_clarity_options(),
         &s.glass_clarity

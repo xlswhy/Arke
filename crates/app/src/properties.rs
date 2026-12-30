@@ -388,10 +388,7 @@ impl Properties {
     }
 
     /// Keeps the Properties window synchronized with OS theme changes and live Settings changes.
-    fn observe_appearance(
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> [gpui::Subscription; 2] {
+    fn observe_appearance(window: &mut Window, cx: &mut Context<Self>) -> [gpui::Subscription; 2] {
         let settings_store = crate::settings::SettingsStore::global(cx);
         [
             cx.observe_window_appearance(window, |_, window, cx| {

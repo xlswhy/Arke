@@ -1343,8 +1343,13 @@ impl SettingsPanel {
                 .left_0()
                 .w(nav_w())
                 .occlude()
-                // On the paper's own color, solid: the page under it doesn't show through.
-                .bg(theme::surface())
+                // Opaque surface matching the active theme/glass temperature so the page under it
+                // never bleeds through while keeping non-glass native `surface()` unchanged.
+                .bg(if theme::liquid_glass() {
+                    theme::peek_surface()
+                } else {
+                    theme::surface()
+                })
                 .rounded(theme::r_paper())
                 .border_r_1()
                 .border_color(theme::line())

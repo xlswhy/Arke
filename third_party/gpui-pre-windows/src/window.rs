@@ -50,8 +50,9 @@ pub struct WindowsWindowState {
     pub border_offset: WindowBorderOffset,
     pub appearance: Cell<WindowAppearance>,
     pub background_appearance: Cell<WindowBackgroundAppearance>,
-    /// Tracks whether a previous backdrop cleanup failed and must be retried on the next call.
-    pub backdrop_cleanup_needed: Cell<bool>,
+    /// Tracks whether clearing legacy Accent or DWM SystemBackdrop failed and must be retried.
+    pub stale_accent: Cell<bool>,
+    pub stale_dwm: Cell<bool>,
     /// zed#63821: whether the window is active, tracked from `WM_ACTIVATE`. Decides
     /// whether the inactive top border is shown; see
     /// [`WindowsWindowInner::update_top_border`].
@@ -227,7 +228,8 @@ impl WindowsWindowState {
             border_offset,
             appearance: Cell::new(appearance),
             background_appearance: Cell::new(WindowBackgroundAppearance::Opaque),
-            backdrop_cleanup_needed: Cell::new(false),
+            stale_accent: Cell::new(false),
+            stale_dwm: Cell::new(false),
             // zed#63821
             active: Cell::new(false),
             scale_factor: Cell::new(scale_factor),
@@ -1230,16 +1232,16 @@ impl PlatformWindow for WindowsWindow {
 
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
         let previous = self.state.background_appearance.get();
-        let cleanup_needed = self.state.backdrop_cleanup_needed.get();
-        if previous == background_appearance && !cleanup_needed {
+        let stale_accent = self.state.stale_accent.get();
+        let stale_dwm = self.state.stale_dwm.get();
+        if previous == background_appearance && !stale_accent && !stale_dwm {
             return;
         }
         let hwnd = self.0.hwnd;
 
         // Mutually-exclusive cleanup between DWM system backdrop (Win11 22H2+) and legacy
         // SetWindowCompositionAttribute accent policies so switching materials never leaves
-        // stale attributes stacked on the HWND. If clearing the previous API family fails,
-        // abort the transition and fall back cleanly to Opaque while marking cleanup retry.
+        // stale attributes stacked on the HWND. Track each family's stale state separately.
         const DWMSBT_NONE: u32 = 1;
         let is_accent = |bg| {
             matches!(
@@ -1257,78 +1259,105 @@ impl PlatformWindow for WindowsWindow {
         };
 
         let clear_accent =
-            (is_accent(previous) || cleanup_needed) && !is_accent(background_appearance);
+            (is_accent(previous) || stale_accent) && !is_accent(background_appearance);
         let clear_dwm = (is_dwm(previous)
-            || (cleanup_needed && crate::util::windows_build_number() >= 22621))
+            || (stale_dwm && crate::util::windows_build_number() >= 22621))
             && !is_dwm(background_appearance);
 
+        let mut next_stale_accent = stale_accent;
+        let mut next_stale_dwm = stale_dwm;
         let mut cleared = true;
-        if clear_accent && !set_window_composition_attribute(hwnd, None, 0) {
-            log::warn!("Failed to clear legacy accent policy before backdrop transition");
-            cleared = false;
+
+        if clear_accent {
+            if set_window_composition_attribute(hwnd, None, 0) {
+                next_stale_accent = false;
+            } else {
+                log::warn!("Failed to clear legacy accent policy before backdrop transition");
+                next_stale_accent = true;
+                cleared = false;
+            }
         }
-        if clear_dwm && !dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE) {
-            log::warn!("Failed to clear DWM system backdrop before backdrop transition");
-            cleared = false;
+        if clear_dwm {
+            if dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE) {
+                next_stale_dwm = false;
+            } else {
+                log::warn!("Failed to clear DWM system backdrop before backdrop transition");
+                next_stale_dwm = true;
+                cleared = false;
+            }
         }
 
         if !cleared {
-            self.state
-                .background_appearance
-                .set(WindowBackgroundAppearance::Opaque);
-            self.state.backdrop_cleanup_needed.set(true);
+            self.state.stale_accent.set(next_stale_accent);
+            self.state.stale_dwm.set(next_stale_dwm);
+            // Keep `Transparent` windows transparent (PopupView drop-shadow margins must never
+            // clear to opaque white); abort translucent backdrop switches cleanly to Opaque.
+            let fallback = if background_appearance == WindowBackgroundAppearance::Transparent {
+                WindowBackgroundAppearance::Transparent
+            } else {
+                WindowBackgroundAppearance::Opaque
+            };
+            self.state.background_appearance.set(fallback);
             return;
         }
 
-        let (applied, retry_cleanup) = match background_appearance {
-            WindowBackgroundAppearance::Opaque => (WindowBackgroundAppearance::Opaque, false),
+        let applied = match background_appearance {
+            WindowBackgroundAppearance::Opaque => WindowBackgroundAppearance::Opaque,
+            // Transparent windows (PopupView) always preserve Transparent clear-color semantics
+            // even if SetWindowCompositionAttribute declines, so shadow margins never turn white.
             WindowBackgroundAppearance::Transparent => {
                 if set_window_composition_attribute(hwnd, None, 2) {
-                    (WindowBackgroundAppearance::Transparent, false)
+                    next_stale_accent = false;
                 } else {
-                    let clean = set_window_composition_attribute(hwnd, None, 0);
-                    (WindowBackgroundAppearance::Opaque, !clean)
+                    log::warn!("SetWindowCompositionAttribute(Transparent) returned false");
+                    next_stale_accent = true;
                 }
+                WindowBackgroundAppearance::Transparent
             }
             WindowBackgroundAppearance::Blurred => {
                 if set_window_composition_attribute(hwnd, Some((0, 0, 0, 0)), 4) {
-                    (WindowBackgroundAppearance::Blurred, false)
+                    next_stale_accent = false;
+                    WindowBackgroundAppearance::Blurred
                 } else {
-                    let clean = set_window_composition_attribute(hwnd, None, 0);
-                    (WindowBackgroundAppearance::Opaque, !clean)
+                    next_stale_accent = !set_window_composition_attribute(hwnd, None, 0);
+                    WindowBackgroundAppearance::Opaque
                 }
             }
             WindowBackgroundAppearance::MicaBackdrop => {
                 // DWMSBT_MAINWINDOW => MicaBase
                 if dwm_set_window_composition_attribute(hwnd, 2) {
-                    (WindowBackgroundAppearance::MicaBackdrop, false)
+                    next_stale_dwm = false;
+                    WindowBackgroundAppearance::MicaBackdrop
                 } else {
-                    let clean = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
-                    (WindowBackgroundAppearance::Opaque, !clean)
+                    next_stale_dwm = !dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    WindowBackgroundAppearance::Opaque
                 }
             }
             WindowBackgroundAppearance::MicaAltBackdrop => {
                 // DWMSBT_TABBEDWINDOW => MicaAlt
                 if dwm_set_window_composition_attribute(hwnd, 4) {
-                    (WindowBackgroundAppearance::MicaAltBackdrop, false)
+                    next_stale_dwm = false;
+                    WindowBackgroundAppearance::MicaAltBackdrop
                 } else {
-                    let clean = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
-                    (WindowBackgroundAppearance::Opaque, !clean)
+                    next_stale_dwm = !dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    WindowBackgroundAppearance::Opaque
                 }
             }
             // Arke: DWMSBT_TRANSIENTWINDOW => Acrylic. Like Mica, Windows shows it opaque while
             // the window is inactive.
             WindowBackgroundAppearance::AcrylicBackdrop => {
                 if dwm_set_window_composition_attribute(hwnd, 3) {
-                    (WindowBackgroundAppearance::AcrylicBackdrop, false)
+                    next_stale_dwm = false;
+                    WindowBackgroundAppearance::AcrylicBackdrop
                 } else {
-                    let clean = dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
-                    (WindowBackgroundAppearance::Opaque, !clean)
+                    next_stale_dwm = !dwm_set_window_composition_attribute(hwnd, DWMSBT_NONE);
+                    WindowBackgroundAppearance::Opaque
                 }
             }
         };
         self.state.background_appearance.set(applied);
-        self.state.backdrop_cleanup_needed.set(retry_cleanup);
+        self.state.stale_accent.set(next_stale_accent);
+        self.state.stale_dwm.set(next_stale_dwm);
     }
 
     fn minimize(&self) {

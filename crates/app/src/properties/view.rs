@@ -540,7 +540,11 @@ impl Render for Properties {
                     .flex_1()
                     .min_h_0()
                     .mx(theme::s_8())
-                    .rounded(theme::r_paper())
+                    .rounded(if theme::liquid_glass() {
+                        theme::r_paper()
+                    } else {
+                        theme::r_12()
+                    })
                     .bg(theme::paper_background())
                     .when(theme::liquid_glass(), |d| d.shadow(theme::elev_2()))
                     .overflow_hidden()

@@ -351,8 +351,13 @@ impl Sidebar {
 
     pub(super) fn shelf_card(&self, room: Room, cx: &mut Context<Self>) -> Stateful<gpui::Div> {
         let items = self.shelf.entries.len();
-        // The rows' gaps, the padding and the edge.
-        let frame = theme::s_4() * 5. + px(2.);
+        // The rows' gaps, the padding and the edge (no layout border in Liquid Glass).
+        let border = if theme::liquid_glass() {
+            px(0.)
+        } else {
+            px(2.)
+        };
+        let frame = theme::s_4() * 5. + border;
         let least = title_h() + least_list_h(items) + target_h() + buttons_h() + frame;
         div()
             .id("shelf-card")

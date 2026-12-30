@@ -435,7 +435,7 @@ fn panel(
         .flex()
         .flex_col()
         .rounded(theme::r_12())
-        .bg(theme::overlay())
+        .bg(theme::menu_surface())
         .shadow(theme::elev_3())
         .text_size(theme::fs_14())
         .text_color(theme::text())

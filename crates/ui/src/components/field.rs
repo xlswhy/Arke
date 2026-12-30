@@ -34,12 +34,16 @@ pub fn field_frame(focused: bool) -> Div {
             .border_color(theme::signal_line())
         })
         .when(!focused, |d| {
-            d.bg(if pills { theme::card() } else { theme::wash() })
-                .border_color(if pills {
-                    theme::here_line()
-                } else {
-                    theme::line()
-                })
+            d.bg(if theme::liquid_glass() {
+                theme::glass_field_fill(pills)
+            } else {
+                theme::wash()
+            })
+            .border_color(if pills {
+                theme::here_line()
+            } else {
+                theme::line()
+            })
         })
 }
 
@@ -59,15 +63,18 @@ pub fn search_field(focused: bool, typed: bool) -> (Rgba, Rgba) {
         } else if typed {
             (theme::here_fill(), theme::line_strong())
         } else {
-            (theme::card(), theme::here_line())
+            (theme::glass_field_fill(true), theme::here_line())
         };
     }
+    let rest_fill = theme::glass_field_fill(false);
     if focused {
         (theme::surface(), theme::signal_line())
     } else if typed {
-        (theme::wash(), theme::line_strong())
+        (rest_fill, theme::line_strong())
+    } else if theme::liquid_glass() {
+        (rest_fill, theme::here_line())
     } else {
-        (theme::wash(), theme::clear())
+        (rest_fill, theme::clear())
     }
 }
 

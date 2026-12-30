@@ -159,25 +159,23 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         gpui::WindowBackgroundAppearance::Opaque
     };
     window.set_background_appearance(target_bg);
-    // Sticky session-wide fallback: if the platform rejected the requested backdrop and fell back
-    // to Opaque, disable translucent theme tokens across all open windows without overwriting the
-    // user's saved Material preference, and reset every other window cleanly to Opaque.
+    // Non-destructive Win32 runtime fallback:
+    // 1. If legacy Always-Blur (`Blurred`) is declined, seamlessly fall back to native Win11
+    //    `AcrylicBackdrop` first so the user still gets Liquid Glass.
+    // 2. Only if the window still ends up `Opaque`, disable translucent tokens for this draw pass
+    //    WITHOUT clearing `theme::mica_available()` — the Material settings card stays visible
+    //    and other materials (Mica / Mica Alt / Acrylic / Solid) remain immediately switchable.
+    #[cfg(windows)]
     if target_bg != gpui::WindowBackgroundAppearance::Opaque
         && window.background_appearance() == gpui::WindowBackgroundAppearance::Opaque
     {
-        theme::set_mica_available(false);
-        window.refresh();
-        let failed = window.window_handle();
-        cx.defer(move |cx| {
-            for handle in cx.windows() {
-                if handle != failed {
-                    let _ = handle.update(cx, |_, win, _| {
-                        win.set_background_appearance(gpui::WindowBackgroundAppearance::Opaque);
-                        win.refresh();
-                    });
-                }
-            }
-        });
+        if target_bg == gpui::WindowBackgroundAppearance::Blurred {
+            window.set_background_appearance(gpui::WindowBackgroundAppearance::AcrylicBackdrop);
+        }
+        if window.background_appearance() == gpui::WindowBackgroundAppearance::Opaque {
+            theme::set_mica(false);
+            window.refresh();
+        }
     }
     if theme::mica()
         && let Some(hwnd) = Explorer::owner_from(window)

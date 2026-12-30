@@ -317,7 +317,10 @@ fn matches(rows: &[Row], query: &str, english: &dyn Fn(&str) -> Vec<String>) -> 
         for word in row.keywords {
             all.push('\n');
             // A locale key: its words in the UI language, and in English (#1118).
-            if word.starts_with("settings.") || word.starts_with("material.") {
+            if word.starts_with("settings.")
+                || word.starts_with("material.")
+                || word.starts_with("glass_clarity.")
+            {
                 all.push_str(&t!(*word).to_lowercase());
                 all.push('\n');
                 all.push_str(&t!(*word, locale = "en").to_lowercase());

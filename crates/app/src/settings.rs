@@ -188,7 +188,8 @@ mod lenient {
 /// 0.10 fails to parse a settings file whose `material` it doesn't know and then uses every
 /// default. So the file never holds `acrylic`, `liquid_glass`, or `liquid_glass_blur` in
 /// `material`: it is written as `"material": "mica"` plus `"backdrop": "..."`, which 0.10
-/// ignores and 0.11+ restores.
+/// ignores safely; 0.11+ restores `acrylic` and this Liquid Glass build restores both Liquid
+/// Glass variants.
 const BACKDROP_KEY: &str = "backdrop";
 const BACKDROP_ACRYLIC: &str = "acrylic";
 const BACKDROP_LIQUID_GLASS: &str = "liquid_glass";
@@ -4099,8 +4100,8 @@ mod tests {
     }
 
     /// The keys read or written by code of their own are not kept unread: `backdrop` is written
-    /// once, for Acrylic only, and doesn't bring Acrylic back after it was turned off; the old
-    /// switches the migrations read and the export marker are dropped.
+    /// once for Acrylic and Liquid Glass variants, and doesn't bring them back after switching
+    /// away; the old switches the migrations read and the export marker are dropped.
     #[test]
     fn handled_keys_are_not_kept_or_written_twice() {
         let tmp_dir = tempfile::tempdir().unwrap();
@@ -4632,7 +4633,7 @@ mod tests {
         assert_eq!(settings.remote_places[1].other["label"], "A");
     }
 
-    /// Liquid Glass materials and all five user-configurable toggles roundtrip cleanly, clear the
+    /// Liquid Glass materials and all five user-configurable options roundtrip cleanly, clear the
     /// legacy `backdrop` key when switched back to Mica/Solid, and default gracefully when reading
     /// an older settings file that predates these keys.
     #[test]
