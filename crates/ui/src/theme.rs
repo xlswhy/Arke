@@ -3941,6 +3941,7 @@ mod tests {
         frame_paper: bool,
     ) {
         let mid_gray = hex(0x808080);
+        let over = |bg: Rgba, fg: Rgba| mix(bg, Rgba { a: 1., ..fg }, fg.a);
 
         set_frame_paper(frame_paper);
         for island in [false, true] {
@@ -3953,26 +3954,26 @@ mod tests {
             let field_plain = glass_field_fill(false);
             let field_pill = glass_field_fill(true);
 
-            let frame_bg = mix(mid_gray, Rgba { a: 1., ..frame_c }, frame_c.a);
+            let frame_bg = over(mid_gray, frame_c);
             let paper_hi_bg = if frame_paper {
                 frame_bg
             } else {
-                mix(frame_bg, Rgba { a: 1., ..paper_hi }, paper_hi.a)
+                over(frame_bg, paper_hi)
             };
             let paper_lo_bg = if frame_paper {
                 frame_bg
             } else {
-                mix(frame_bg, Rgba { a: 1., ..paper_lo }, paper_lo.a)
+                over(frame_bg, paper_lo)
             };
-            let sb_hi_bg = mix(frame_bg, Rgba { a: 1., ..sb_hi }, sb_hi.a);
-            let sb_lo_bg = mix(frame_bg, Rgba { a: 1., ..sb_lo }, sb_lo.a);
-            let tab_layered = mix(frame_bg, Rgba { a: 1., ..tab_c }, tab_c.a);
-            let card_hi_bg = mix(paper_hi_bg, Rgba { a: 1., ..card_c }, card_c.a);
-            let card_lo_bg = mix(paper_lo_bg, Rgba { a: 1., ..card_c }, card_c.a);
-            let fld_frame_plain = mix(frame_bg, Rgba { a: 1., ..field_plain }, field_plain.a);
-            let fld_frame_pill = mix(frame_bg, Rgba { a: 1., ..field_pill }, field_pill.a);
-            let fld_paper_hi = mix(paper_hi_bg, Rgba { a: 1., ..field_plain }, field_plain.a);
-            let fld_paper_lo = mix(paper_lo_bg, Rgba { a: 1., ..field_plain }, field_plain.a);
+            let sb_hi_bg = over(frame_bg, sb_hi);
+            let sb_lo_bg = over(frame_bg, sb_lo);
+            let tab_layered = over(frame_bg, tab_c);
+            let card_hi_bg = over(paper_hi_bg, card_c);
+            let card_lo_bg = over(paper_lo_bg, card_c);
+            let fld_frame_plain = over(frame_bg, field_plain);
+            let fld_frame_pill = over(frame_bg, field_pill);
+            let fld_paper_hi = over(paper_hi_bg, field_plain);
+            let fld_paper_lo = over(paper_lo_bg, field_plain);
 
             for (label, bg) in [
                 ("frame", frame_bg),
