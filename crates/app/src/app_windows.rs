@@ -18,7 +18,7 @@ use crate::window_place::{
     clear_of_open_windows, default_window_size, later_window_bounds, restored_bounds,
 };
 use crate::workspace::Workspace;
-use crate::{explorer, platform, session, settings, theme, update, workspace};
+use crate::{explorer, platform, session, settings, update, workspace};
 
 /// How long after a maximized window opened behind the others Windows may still activate it: it
 /// shows such a window later (`ShowWindowAsync(SW_MAXIMIZE)`), and maximizing always activates.

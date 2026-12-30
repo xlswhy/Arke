@@ -59,11 +59,12 @@ const fn window_background_for(
 
 /// Initial window background when opening a main or Properties window so it starts on the actual
 /// configured material from frame 1 (no `MicaBackdrop -> Blurred` transition flash).
-pub(crate) fn initial_window_background(cx: &App) -> gpui::WindowBackgroundAppearance {
+pub(crate) fn initial_window_background(cx: &mut App) -> gpui::WindowBackgroundAppearance {
     if !theme::mica_available() {
         return gpui::WindowBackgroundAppearance::Opaque;
     }
-    let look = &SettingsStore::global(cx).read(cx).settings;
+    let store = SettingsStore::global(cx);
+    let look = &store.read(cx).settings;
     if look.material == crate::settings::Material::Solid
         || (theme::is_dark() && look.dark_shade == crate::settings::DarkShade::Pure)
     {

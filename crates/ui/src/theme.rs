@@ -1431,12 +1431,12 @@ pub fn glass_menu_translucency() -> bool {
 /// text stays readable (>= 4.5:1) over mid-gray and warm/dark backdrops.
 fn glass_frame_alpha() -> f32 {
     match (glass_clarity(), is_dark()) {
-        (GlassClarity::Clear, false) => 0.56,
-        (GlassClarity::Balanced, false) => 0.66,
+        (GlassClarity::Clear, false) => 0.58,
+        (GlassClarity::Balanced, false) => 0.68,
         (GlassClarity::Bright, false) => 0.78,
-        (GlassClarity::Clear, true) => 0.64,
-        (GlassClarity::Balanced, true) => 0.72,
-        (GlassClarity::Bright, true) => 0.80,
+        (GlassClarity::Clear, true) => 0.72,
+        (GlassClarity::Balanced, true) => 0.78,
+        (GlassClarity::Bright, true) => 0.85,
     }
 }
 
@@ -1446,9 +1446,9 @@ fn glass_paper_alphas() -> (f32, f32) {
         (GlassClarity::Clear, false) => (0.76, 0.66),
         (GlassClarity::Balanced, false) => (0.85, 0.75),
         (GlassClarity::Bright, false) => (0.93, 0.85),
-        (GlassClarity::Clear, true) => (0.74, 0.66),
-        (GlassClarity::Balanced, true) => (0.80, 0.72),
-        (GlassClarity::Bright, true) => (0.86, 0.78),
+        (GlassClarity::Clear, true) => (0.78, 0.72),
+        (GlassClarity::Balanced, true) => (0.84, 0.78),
+        (GlassClarity::Bright, true) => (0.90, 0.84),
     }
 }
 
@@ -2190,7 +2190,7 @@ pub fn text_muted() -> Rgba {
 /// Tertiary (>= 4.5:1): column headers, captions and hints, shortcut hints, empty states' icons.
 pub fn text_subtle() -> Rgba {
     let a = if liquid_glass() {
-        (p().a_subtle + if is_dark() { 0.04 } else { 0.07 }).min(0.76)
+        (p().a_subtle + if is_dark() { 0.12 } else { 0.08 }).min(0.76)
     } else {
         p().a_subtle
     };
@@ -3853,7 +3853,7 @@ mod tests {
                         "dark={dark} {clarity:?} {label} muted contrast {muted_cr:.2}"
                     );
                     assert!(
-                        subtle_cr >= 4.3,
+                        subtle_cr >= 4.5,
                         "dark={dark} {clarity:?} {label} subtle contrast {subtle_cr:.2}"
                     );
                 }

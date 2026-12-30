@@ -16,7 +16,6 @@ use gpui::{
 use super::{Properties, leaf, sc};
 use crate::explorer::Services;
 use crate::settings::{KeepsUnknownKeys, PropertiesPlace, SettingsStore};
-use crate::theme;
 
 /// Window width and the height it starts with; it then grows to fit what is shown, up to the
 /// height of the screen (only what does not fit on the screen scrolls).
