@@ -1844,7 +1844,7 @@ pub fn here_fill() -> Rgba {
         return if is_dark() {
             // Solid-feeling elevated dark glass pill so tab text stays comfortably above 4.5:1
             // in both Near-Black and Dark Gray styles.
-            let dark_base = paper_tint(2).unwrap_or(p().ground);
+            let dark_base = paper_tint(2).unwrap_or_else(|| p().ground);
             alpha(mix(dark_base, p().ink, 0.11), 0.91)
         } else {
             alpha(hex(0xffffff), 0.90)
